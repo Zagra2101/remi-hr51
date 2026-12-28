@@ -409,17 +409,29 @@ function tryReconnectPlayerToRoom(socket, playerId) {
 
   for (const [code, room] of Object.entries(rooms)) {
     if (!room || room.isAiRoom || !room.gameStarted || room.awaitingMatchDecision) continue;
-    const savedSocketId = room.playerAccounts && room.playerAccounts[pid];
+
+    let savedSocketId = room.playerAccounts && room.playerAccounts[pid];
+    if (!savedSocketId) {
+      const prefix = `${code}:`;
+      const matchingKey = Object.keys(disconnectGraceTimers).find((k) => k.startsWith(prefix));
+      if (matchingKey) {
+        savedSocketId = disconnectGraceTimers[matchingKey].playerId;
+      }
+    }
+
     const graceKey = savedSocketId ? getGraceKey(code, savedSocketId) : null;
     const graceEntry = graceKey ? disconnectGraceTimers[graceKey] : null;
 
     if (graceEntry && savedSocketId) {
       clearDisconnectGrace(code, savedSocketId);
       remapPlayerIdInRoom(room, savedSocketId, socket.id);
+      room.playerAccounts = room.playerAccounts || {};
       room.playerAccounts[pid] = socket.id;
+
       socket.data.roomCode = code;
       socket.join(code);
 
+      socket.emit("roomJoined", code);
       sendHand(room, socket.id);
       io.to(code).emit("onlineReconnectSuccess", {
         playerId: socket.id,
@@ -427,6 +439,10 @@ function tryReconnectPlayerToRoom(socket, playerId) {
       });
       startTurnTimer(code, room);
       return true;
+    }
+  }
+  return false;
+}
     }
   }
   return false;
