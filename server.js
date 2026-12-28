@@ -423,8 +423,13 @@ function tryReconnectPlayerToRoom(socket, playerId) {
       socket.data.roomCode = code;
       socket.join(code);
 
-      socket.emit("roomJoined", code);
+socket.emit("roomJoined", code);
       sendHand(room, socket.id);
+      socket.emit("onlineGameStarted", {
+        playerCount: room.players.length,
+        isAiRoom: false,
+        loseThreshold: room.loseThreshold
+      });
       io.to(code).emit("onlineReconnectSuccess", {
         playerId: socket.id,
         reconnectedPlayerId: pid
