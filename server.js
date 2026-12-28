@@ -1032,7 +1032,10 @@ function startTurnTimer(code, room) {
 
     clearTimers(room);
     const activeId = room.players[room.currentTurnIndex];
-    if (!activeId) return;
+if (!activeId || hasActiveDisconnectGrace(code)) {
+  clearTimers(room);
+  return;
+}
 
     if (!room.hasDrawn) {
       const drawnCard = drawFromStock(room) || room.discardPile.pop() || null;
