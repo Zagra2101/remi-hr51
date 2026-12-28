@@ -1328,6 +1328,13 @@ io.on("connection", (socket) => {
       refreshRoomForSocket(socket);
     }
   });
+  socket.on("requestReconnectToGame", (payload = {}) => {
+    const prof = getProfile(socket.id);
+    const pid = sanitizePlayerId(payload.playerId) || prof.playerId;
+    if (!tryReconnectPlayerToRoom(socket, pid)) {
+      socket.emit("onlineGameError", "Nema aktivne partije za povratak.");
+    }
+  });
 
   socket.on("authRegister", (payload = {}) => {
     const username = sanitizeUsername(payload.username);
