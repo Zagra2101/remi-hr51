@@ -443,10 +443,6 @@ function tryReconnectPlayerToRoom(socket, playerId) {
   }
   return false;
 }
-    }
-  }
-  return false;
-}
 
 function refreshRoomForSocket(socket) {
   const code = socket.data.roomCode;
