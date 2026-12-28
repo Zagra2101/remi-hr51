@@ -743,6 +743,47 @@ document.addEventListener('click', e => {
   if (backdrop && !backdrop.classList.contains('hidden') && e.target === backdrop) {
     closeAuthModal();
   }
+  const DISCONNECT_BANNER_ID = "remiDisconnectGraceBanner";
+
+function ensureDisconnectGraceBanner() {
+  let banner = document.getElementById(DISCONNECT_BANNER_ID);
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = DISCONNECT_BANNER_ID;
+    banner.style.cssText =
+      "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;padding:12px 18px;border-radius:10px;background:#18181b;color:#fafafa;border:1px solid #f59e0b;box-shadow:0 10px 25px rgba(0,0,0,0.45);font-family:system-ui,sans-serif;font-size:14px;font-weight:600;display:none";
+    document.body.appendChild(banner);
+  }
+  return banner;
+}
+
+function hideDisconnectGraceBanner() {
+  const banner = document.getElementById(DISCONNECT_BANNER_ID);
+  if (banner) banner.style.display = "none";
+}
+
+socket.on("onlineDisconnectGrace", (data = {}) => {
+  const banner = ensureDisconnectGraceBanner();
+  const sec = typeof data.secondsLeft === "number" ? data.secondsLeft : 45;
+  banner.style.borderColor = "#f59e0b";
+  banner.textContent = `Protivnik se odspojio — čeka se povratak (${sec}s)...`;
+  banner.style.display = "block";
+});
+
+socket.on("onlineReconnectSuccess", () => hideDisconnectGraceBanner());
+
+socket.on("onlineMatchEnded", (data = {}) => {
+  hideDisconnectGraceBanner();
+  if (data.reason === "disconnect_forfeit") {
+    const banner = ensureDisconnectGraceBanner();
+    banner.style.borderColor = "#22c55e";
+    banner.textContent = `Pobjeda predajom! Pobjednik: ${data.winnerName || "ti"}.`;
+    banner.style.display = "block";
+    setTimeout(hideDisconnectGraceBanner, 5000);
+  }
+});
+
+socket.on("onlineReturnedToMenu", hideDisconnectGraceBanner);
 });
 
 function confirmJokerChoice(optIdx) {
