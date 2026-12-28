@@ -422,6 +422,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     </div>
     <div class="stats-pill" id="statsBadge">🏆 0 pobj. · 0 partija</div>
     <div class="rc-pill" id="rcBalanceBadge">🪙 500 RC</div>
+    <button class="primary hidden" id="reconnectGameBtn" onclick="requestReconnectToGame()">Vrati me u igru</button>
     <button class="secondary hidden" id="homeBtn" onclick="goHome()">Izbornik</button>
   </div>
 </header>
@@ -2987,6 +2988,28 @@ function renderOnline() {
 updateWalletUi();
 renderPresetRooms();
 resumeIdentityWithServer();
+  function requestReconnectToGame() {
+  const pid =
+    (typeof localIdentity !== 'undefined' && localIdentity && localIdentity.playerId) ||
+    localStorage.getItem('remi_player_id') ||
+    null;
+  socket.emit('requestReconnectToGame', { playerId: pid });
+}
+
+socket.on('onlineDisconnectGrace', (data = {}) => {
+  const btn = document.getElementById('reconnectGameBtn');
+  if (!btn) return;
+  if (data.winnerId !== socket.id) {
+    btn.classList.remove('hidden');
+  }
+});
+
+socket.on('onlineReconnectSuccess', () => {
+  const btn = document.getElementById('reconnectGameBtn');
+  if (btn) btn.classList.add('hidden');
+  if (typeof mode !== 'undefined') mode = 'online';
+  if (typeof show === 'function') show('game');
+});
 </script>
 </body>
 </html>
