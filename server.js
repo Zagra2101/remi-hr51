@@ -4,7 +4,14 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { Server } = require("socket.io");
-
+const { Pool } = require("pg");
+const USE_DB = Boolean(process.env.DATABASE_URL);
+const pool = USE_DB
+  ? new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: { rejectUnauthorized: false }
+    })
+  : null;
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -52,7 +59,51 @@ function loadPersistentData() {
 let persistentStore = loadPersistentData();
 let saveTimer = null;
 
-function savePersistentDataNow() {
+async function initDbAndLoad() {
+  if (!USE_DB) return;
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS app_state (
+        id INTEGER PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    const res = await pool.query("SELECT data FROM app_state WHERE id = 1");
+    if (res.rows.length > 0 && res.rows[0].data) {
+      const parsed = res.rows[0].data;
+      persistentStore = {
+        accounts: parsed.accounts && typeof parsed.accounts === "object" ? parsed.accounts : {},
+        credentials: parsed.credentials && typeof parsed.credentials === "object" ? parsed.credentials : {}
+      };
+      console.log("Podaci uspješno učitani iz Neon PostgreSQL baze!");
+    } else {
+      await savePersistentDataNow();
+      console.log("Inicijaliziran prazan spremnik u Neon PostgreSQL bazi.");
+    }
+  } catch (err) {
+    console.error("Greška pri spajanju na PostgreSQL:", err.message);
+  }
+}
+
+async function savePersistentDataNow() {
+  if (USE_DB) {
+    try {
+      await pool.query(
+        `
+          INSERT INTO app_state (id, data, updated_at)
+          VALUES (1, $1::jsonb, NOW())
+          ON CONFLICT (id)
+          DO UPDATE SET data = EXCLUDED.data, updated_at = NOW();
+        `,
+        [JSON.stringify(persistentStore)]
+      );
+    } catch (err) {
+      console.error("Greška pri spremanju u PostgreSQL:", err.message);
+    }
+    return;
+  }
+
   try {
     const serialized = JSON.stringify(persistentStore, null, 2);
     fs.writeFileSync(DATA_TEMP_FILE, serialized, "utf8");
@@ -1979,6 +2030,7 @@ io.on("connection", (socket) => {
 ensurePresetRooms();
 
 const PORT = Number(process.env.PORT) || 3000;
+initDbAndLoad();
 server.listen(PORT, () => {
   console.log(`RemiHR51 server radi na portu ${PORT}`);
 });
