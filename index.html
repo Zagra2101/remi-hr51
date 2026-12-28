@@ -1,0 +1,2936 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remi HR51</title>
+<style>
+:root{
+  --felt:#075b43;--gold:#f4ca68;--cream:#fff8e9;--muted:#c7d9cf;
+  --g0:#f4ca68;--g1:#4cc9f0;--g2:#4ade80;--g3:#e879f9;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:system-ui,sans-serif;
+  background:radial-gradient(circle at 50% 20%,#1b5241,#081f18 78%);
+  color:var(--cream);min-height:100vh;position:relative;overflow-x:hidden;
+}
+
+.bg-ornaments{
+  position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
+}
+.bg-suit{
+  position:absolute;font-size:clamp(64px,11vw,140px);
+  color:#f4ca6812;user-select:none;font-weight:900;
+}
+.bg-s1{top:6%;left:4%;transform:rotate(-16deg)}
+.bg-s2{top:14%;right:6%;transform:rotate(14deg);color:#4ade8012}
+.bg-s3{bottom:10%;left:7%;transform:rotate(12deg);color:#4cc9f012}
+.bg-s4{bottom:8%;right:5%;transform:rotate(-14deg)}
+.bg-ring{
+  position:absolute;border-radius:50%;border:1px solid #f4ca6818;
+}
+.bg-r1{width:420px;height:420px;top:-120px;right:-110px}
+.bg-r2{width:340px;height:340px;bottom:-110px;left:-90px;border-color:#4ade8018}
+
+header{
+  position:relative;z-index:2;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  padding:16px 24px;border-bottom:1px solid #ffffff1a;background:#061a1488;
+}
+.brand{font-weight:900;letter-spacing:.08em}.brand span{color:var(--gold)}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.profile-chip{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;
+  background:#0a2b21;border:1px solid #ffffff2e;font-size:13px;font-weight:700;
+}
+.auth-badge-ok{
+  padding:2px 7px;border-radius:999px;font-size:10px;font-weight:900;
+  background:#4ade8028;color:#86efac;border:1px solid #4ade8066;
+}
+.auth-badge-guest{
+  padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;
+  background:#ffffff14;color:var(--muted);border:1px solid #ffffff28;
+}
+.profile-edit-btn{
+  padding:5px 10px;border-radius:9px;font-size:12px;font-weight:800;
+  background:var(--gold);color:#292014;border:0;
+}
+.profile-edit-btn.secondary-chip{
+  background:#ffffff18;color:var(--cream);border:1px solid #ffffff2c;
+}
+.stats-pill{
+  padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  background:#041c15;border:1px solid #ffffff22;color:var(--muted);
+}
+.rc-pill{
+  padding:7px 14px;border-radius:999px;font-weight:900;font-size:13px;
+  background:#1c1608;border:1.5px solid var(--gold);color:var(--gold);
+}
+.avatar-timer{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:999px;font-weight:900;font-size:12px;
+  background:#062119;border:1px solid var(--gold);color:var(--gold);margin-left:4px;
+}
+.avatar-timer.urgent{
+  background:#3b0d14;border-color:#f87171;color:#fca5a5;
+}
+
+.auth-backdrop{
+  position:fixed;inset:0;z-index:950;background:#000000aa;
+  display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.auth-modal{
+  width:100%;max-width:420px;padding:24px;border-radius:20px;
+  background:linear-gradient(160deg,#0e3529,#071d16);
+  border:1.5px solid #f4ca6866;box-shadow:0 20px 48px #000000aa;
+}
+.auth-tabs{display:flex;gap:8px;margin:14px 0}
+.auth-tab{
+  flex:1;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:800;
+  background:#051a13;color:var(--muted);border:1px solid #ffffff24;
+}
+.auth-tab.active{background:#f4ca6826;color:var(--gold);border-color:var(--gold)}
+.auth-label{display:block;font-size:12px;color:var(--muted);margin-top:10px;font-weight:700}
+.auth-msg{margin-top:10px;font-size:13px;min-height:18px;color:#fca5a5}
+.auth-msg.ok{color:#86efac}
+
+main{position:relative;z-index:2;max-width:1160px;margin:auto;padding:20px 16px 56px}
+.panel{
+  background:linear-gradient(160deg,#0b2b21d8,#071c16e6);
+  border:1px solid #ffffff24;border-radius:22px;padding:24px;
+  box-shadow:0 18px 40px #00000066;
+}
+h1{font-size:clamp(28px,5vw,46px);margin:0 0 12px}
+.gold{color:var(--gold)}.muted{color:var(--muted)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:700}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:var(--gold);color:#292014}
+.secondary{background:#ffffff16;color:var(--cream);border:1px solid #ffffff30}
+.secondary.active-sort{border-color:var(--gold);color:var(--gold);background:#f4ca6822}
+
+.hero-wrap{
+  position:relative;overflow:hidden;
+  display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:center;
+}
+@media (max-width:780px){.hero-wrap{grid-template-columns:1fr}}
+.hero-deco-cards{
+  display:flex;justify-content:center;align-items:center;gap:10px;
+  padding:18px;border-radius:18px;
+  background:radial-gradient(circle at 50% 50%,#14584299,#052118aa);
+  border:1px solid #f4ca6833;
+}
+.deco-card{
+  width:66px;height:96px;border-radius:11px;background:#fffaf0;color:#17251f;
+  border:2px solid #e9dfc7;display:grid;place-items:center;font-weight:900;font-size:20px;
+  box-shadow:0 10px 22px #00000066;
+}
+.deco-card.red{color:#c12e36}
+.deco-card.c-left{transform:rotate(-11deg) translateY(6px)}
+.deco-card.c-mid{transform:translateY(-6px);border-color:var(--gold)}
+.deco-card.c-right{transform:rotate(11deg) translateY(6px)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:20px}
+.card-btn{padding:20px;text-align:left;min-height:120px;background:#ffffff10;border:1px solid #ffffff24;color:var(--cream);border-radius:18px}
+.card-btn:hover{border-color:var(--gold)}
+.card-btn b{display:block;font-size:18px;margin:6px 0}
+.opt-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.opt-chip{
+  padding:6px 10px;border-radius:9px;font-size:12px;font-weight:800;
+  background:#061e17;color:var(--muted);border:1px solid #ffffff28;
+}
+.opt-chip.active{background:#f4ca6828;color:var(--gold);border-color:var(--gold)}
+
+.preset-rooms-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 18px;
+}
+.preset-room-card{
+  padding:14px;border-radius:16px;background:#001c1499;border:1px solid #ffffff28;
+  display:flex;flex-direction:column;gap:6px;
+}
+.preset-room-card:hover{border-color:var(--gold)}
+
+.field{width:100%;padding:12px 13px;border-radius:12px;border:1px solid #ffffff35;background:#061e17;color:white;font:inherit;outline:none;margin-top:6px}
+.room-code{font-size:40px;font-weight:900;letter-spacing:.18em;color:var(--gold);text-align:center;padding:10px}
+.status{padding:11px 14px;background:#001e1699;border-radius:12px;color:var(--muted);margin:10px 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.hidden{display:none!important}
+
+.lobby-list{display:grid;gap:8px;margin:14px 0}
+.lobby-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:#001a1388;border:1px solid #ffffff24}
+.badge-ready{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#4ade8033;color:#86efac;border:1px solid #4ade8077}
+.badge-wait{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#ffffff14;color:var(--muted);border:1px solid #ffffff30}
+
+.round-banner{
+  margin:10px 0;padding:12px 16px;border-radius:14px;
+  background:linear-gradient(90deg,#0c3c2d99,#08281e99);
+  border:1px solid #f4ca6866;
+}
+.round-banner-title{font-weight:900;color:var(--gold);margin-bottom:6px;font-size:14px}
+.round-banner-list{display:flex;flex-wrap:wrap;gap:8px}
+.round-pill{
+  padding:5px 10px;border-radius:999px;background:#041a13cc;border:1px solid #ffffff28;
+  font-size:12px;font-weight:700;
+}
+
+.rounds-table-wrap{
+  margin:10px 0;padding:12px;border-radius:14px;
+  background:#00181199;border:1px solid #ffffff22;overflow-x:auto;
+}
+.rounds-table{width:100%;border-collapse:collapse;font-size:13px}
+.rounds-table th,.rounds-table td{
+  padding:7px 10px;border-bottom:1px solid #ffffff16;text-align:center;
+}
+.rounds-table th{color:var(--gold);font-weight:800}
+.rounds-table tr.total-row td{
+  font-weight:900;border-top:2px solid #f4ca6866;border-bottom:0;color:var(--cream);
+}
+.rounds-table td.danger-score{color:#f87171}
+
+.table-arena{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(180px,1fr) auto minmax(180px,1fr);
+  grid-template-areas:
+    "top top top"
+    "left center right";
+  gap:14px;
+  align-items:center;
+  justify-items:center;
+  margin:14px 0;
+  padding:18px;
+  border-radius:20px;
+  background:radial-gradient(circle at 50% 50%, #0d543f99, #05261c99);
+  border:1px solid #ffffff1c;
+  transition:border-color .15s, box-shadow .15s;
+}
+.table-arena.group-drop-hover{
+  border-color:var(--gold);
+  box-shadow:0 0 0 2px #f4ca6866, inset 0 0 22px #f4ca6822;
+}
+.seat-top{grid-area:top;width:100%}
+.seat-left{grid-area:left;width:100%}
+.seat-center{
+  grid-area:center;
+  position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.seat-right{grid-area:right;width:100%}
+
+.joker-center-popup{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  z-index:25;
+  min-width:236px;max-width:300px;
+  padding:14px 16px;
+  border-radius:16px;
+  background:linear-gradient(165deg,#18241f,#0a1914);
+  border:2px solid var(--gold);
+  box-shadow:0 16px 36px #000000cc, 0 0 0 1px #f4ca6844;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  text-align:center;
+  animation:jokerPopIn .14s ease-out;
+}
+@keyframes jokerPopIn{
+  from{opacity:0;transform:translate(-50%,-44%) scale(.94)}
+  to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+.joker-popup-title{font-weight:900;color:var(--gold);font-size:14px}
+.joker-popup-opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+@media (max-width:780px){
+  .table-arena{
+    grid-template-columns:1fr;
+    grid-template-areas:"top" "center" "left" "right";
+  }
+}
+
+.seat-box{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:10px;border-radius:14px;background:#001d1577;border:1px solid #ffffff1e;
+}
+.seat-box.active-turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)55}
+.avatar-badge{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+  background:#0a2c22;border:1px solid #ffffff2e;font-size:13px;font-weight:700;
+}
+.avatar-badge.active-turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)55}
+.avatar-icon{font-size:20px;line-height:1}
+
+.center-piles{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;padding:6px 10px}
+.pile-box{display:flex;flex-direction:column;align-items:center;gap:7px}
+.pile-label{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pile-stack{position:relative;width:72px;height:102px}
+.pile-card{
+  position:relative;width:72px;height:102px;border-radius:11px;border:2px solid #e9dfc7;
+  display:flex;flex-direction:column;justify-content:space-between;padding:6px 8px;
+  font-weight:900;transition:transform .14s, box-shadow .14s;
+}
+.pile-card.clickable{cursor:pointer}
+.pile-card.clickable:hover{transform:translateY(-5px);box-shadow:0 8px 18px #00000066}
+.pile-card.disabled-pile{opacity:.55;cursor:not-allowed}
+.pile-card.drop-discard-hover{outline:3px dashed var(--gold);transform:scale(1.05)}
+.pile-card.back{
+  background:repeating-linear-gradient(45deg, #1b4d3e 0px, #1b4d3e 6px, #12372c 6px, #12372c 12px);
+  border-color:#f4ca68aa;color:var(--gold);align-items:center;justify-content:center;
+  box-shadow:0 4px 0 #0a221b, 0 8px 14px #00000055;
+}
+
+.hand-table-spot{
+  min-width:104px;min-height:122px;padding:8px 10px;border-radius:14px;
+  background:#052118bb;border:2px dashed #e879f9aa;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  transition:transform .14s, border-color .14s, background .14s;
+}
+.hand-table-spot.can-act{cursor:pointer;border-color:#e879f9}
+.hand-table-spot.can-drop{border-color:#e879f9}
+.hand-table-spot.can-act:hover,.hand-table-spot.drop-hand-hover{
+  transform:translateY(-3px);background:#1a1029dd;border-color:var(--gold);
+  box-shadow:0 0 0 2px #e879f966;
+}
+.hand-mini-card{
+  width:52px;height:72px;border-radius:9px;background:#fffaf0;color:#17251f;
+  border:2px solid #e879f9;display:flex;flex-direction:column;justify-content:space-between;
+  padding:4px 6px;font-weight:900;font-size:12px;
+  box-shadow:0 6px 14px #00000077;
+}
+.hand-mini-card.red{color:#c12e36}
+.hand-mini-card.disabled-pile{opacity:.45}
+.hand-mini-card.empty-hand{
+  background:#180d26aa;border:1.5px dashed #e879f988;color:#e9d5ff;
+  align-items:center;justify-content:center;font-size:10px;text-align:center;
+}
+.hand-mini-center{font-size:20px;line-height:1;text-align:center}
+.hand-mini-tag{font-size:10px;font-weight:800;color:#f5d0fe;letter-spacing:.04em;text-align:center}
+
+.pile-card.face{background:#fffaf0;color:#17251f;box-shadow:0 4px 12px #00000055}
+.pile-card.face.red{color:#c12e36}
+.pile-card.prev-layer{position:absolute;top:3px;left:-7px;transform:rotate(-5deg);opacity:.78;pointer-events:none;z-index:0}
+.pile-card.top-layer{position:relative;z-index:1}
+.pile-card.empty-slot{
+  background:#001a1366;border:2px dashed #ffffff33;color:#ffffff66;
+  align-items:center;justify-content:center;font-size:12px;
+}
+.c-corner{font-size:13px;line-height:1}
+.c-center{font-size:27px;line-height:1;text-align:center}
+.c-corner.bot{transform:rotate(180deg);align-self:flex-end}
+
+.seat-melds{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.meld-box{
+  background:#001811aa;border:1px solid #ffffff2b;padding:6px 8px;border-radius:10px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;transition:border-color .14s;
+}
+.meld-box.can-extend{cursor:pointer;border-color:var(--gold)}
+.meld-box.can-extend:hover,.meld-box.meld-drop-hover{background:#154234;border-color:#4ade80;transform:translateY(-2px)}
+.meld-meta{font-size:10px;color:var(--muted);font-weight:700}
+.meld-cards{display:flex;gap:3px;align-items:center}
+.mcard{
+  position:relative;width:36px;height:52px;border-radius:6px;background:#fffaf0;color:#17251f;
+  border:1.5px solid #e2d6bc;display:grid;place-items:center;font-weight:900;font-size:12px;
+}
+.mcard.red{color:#c12e36}
+.mcard.jok-sub{outline:2px dashed var(--gold)}
+.jok-tag{position:absolute;bottom:1px;right:2px;font-size:8px;background:var(--gold);color:#221;padding:0 2px;border-radius:3px;font-weight:900}
+
+.my-seat-header{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 6px}
+.my-melds-area{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:40px;margin:8px 0}
+
+.hand{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:16px 0;min-height:86px}
+.pcard{
+  position:relative;width:56px;height:80px;border-radius:10px;background:#fffaf0;color:#17251f;
+  display:grid;place-items:center;font-weight:900;border:2px solid #e9dfc7;cursor:grab;
+  font-size:17px;transition:transform .12s, box-shadow .12s;user-select:none;
+}
+.pcard:active{cursor:grabbing}
+.pcard.red{color:#c12e36}
+.pcard.dragging{opacity:.45}
+.pcard.drop-target{outline:2px dashed #fff;transform:scale(1.04)}
+.pcard.sel-0{transform:translateY(-11px);outline:3px solid var(--g0);box-shadow:0 6px 14px #f4ca6855}
+.pcard.sel-1{transform:translateY(-11px);outline:3px solid var(--g1);box-shadow:0 6px 14px #4cc9f055}
+.pcard.sel-2{transform:translateY(-11px);outline:3px solid var(--g2);box-shadow:0 6px 14px #4ade8055}
+.pcard.sel-3{transform:translateY(-11px);outline:3px solid var(--g3);box-shadow:0 6px 14px #e879f955}
+
+.gbadge{position:absolute;top:2px;right:4px;font-size:10px;padding:1px 4px;border-radius:5px;color:#111;font-weight:900}
+.gbadge-0{background:var(--g0)}.gbadge-1{background:var(--g1)}.gbadge-2{background:var(--g2)}.gbadge-3{background:var(--g3)}
+
+.group-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:10px 0 4px}
+.gbtn{padding:7px 12px;font-size:13px;border-radius:10px;background:#ffffff12;color:var(--cream);border:2px solid transparent;display:flex;align-items:center;gap:6px}
+.gbtn .dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.gbtn.active-0{border-color:var(--g0);background:#f4ca6822}
+.gbtn.active-1{border-color:var(--g1);background:#4cc9f022}
+.gbtn.active-2{border-color:var(--g2);background:#4ade8022}
+.gbtn.active-3{border-color:var(--g3);background:#e879f922}
+
+.minus100-box{
+  margin:12px 0;padding:16px;border-radius:16px;
+  background:#1f0d12dd;border:2px solid #f87171;text-align:center;
+}
+.minus100-title{font-weight:900;font-size:17px;color:#fca5a5;margin-bottom:6px}
+.rc-payout-summary{
+  margin:8px auto 10px;padding:8px 14px;border-radius:12px;max-width:680px;
+  background:#132b22;border:1px solid #f4ca6888;color:var(--gold);font-weight:800;font-size:13px;
+}
+
+.end-overlay{
+  position:fixed;inset:0;z-index:999;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:#00000077;opacity:0;transition:opacity .25s ease;
+}
+.end-overlay.show{opacity:1}
+.end-icon{
+  font-size:116px;line-height:1;
+  animation:endPop 1.7s ease forwards;
+}
+.end-icon.trophy{filter:drop-shadow(0 12px 28px #f4ca6899)}
+.end-icon.skull{filter:drop-shadow(0 12px 28px #ef444488)}
+.end-text{
+  margin-top:12px;padding:10px 24px;border-radius:999px;
+  background:#0b281f;border:2px solid var(--gold);color:var(--gold);
+  font-weight:900;font-size:20px;box-shadow:0 8px 24px #00000088;
+}
+.end-text.lose{border-color:#f87171;color:#fca5a5;background:#2a0d12}
+@keyframes endPop{
+  0%{transform:scale(.3) rotate(-14deg)}
+  35%{transform:scale(1.18) rotate(6deg)}
+  60%{transform:scale(1) rotate(-3deg)}
+  100%{transform:scale(1.06) rotate(0deg)}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-ornaments">
+  <div class="bg-ring bg-r1"></div>
+  <div class="bg-ring bg-r2"></div>
+  <div class="bg-suit bg-s1">♠</div>
+  <div class="bg-suit bg-s2">♥</div>
+  <div class="bg-suit bg-s3">♦</div>
+  <div class="bg-suit bg-s4">♣</div>
+</div>
+
+<header>
+  <div class="brand">♠ REMI <span>HR51</span></div>
+  <div class="header-right">
+    <div class="profile-chip">
+      <span>👤</span>
+      <span id="nicknameDisplay">Gost</span>
+      <span class="auth-badge-guest" id="authStatusBadge">Gost</span>
+      <button type="button" class="profile-edit-btn secondary-chip" onclick="editNickname()">Nadimak</button>
+      <button type="button" class="profile-edit-btn" id="authOpenBtn" onclick="openAuthModal('login')">Prijava / Račun</button>
+      <button type="button" class="profile-edit-btn secondary-chip hidden" id="authLogoutBtn" onclick="logoutAccount()">Odjava</button>
+    </div>
+    <div class="stats-pill" id="statsBadge">🏆 0 pobj. · 0 partija</div>
+    <div class="rc-pill" id="rcBalanceBadge">🪙 500 RC</div>
+    <button class="secondary hidden" id="homeBtn" onclick="goHome()">Izbornik</button>
+  </div>
+</header>
+
+<div class="auth-backdrop hidden" id="authModalBackdrop">
+  <div class="auth-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Korisnički profil i račun</h3>
+      <button type="button" class="secondary" style="padding:6px 10px;font-size:12px" onclick="closeAuthModal()">✕</button>
+    </div>
+    <p class="muted" style="font-size:12px;margin:6px 0 0">Prijavi se na svoj račun da ti RC bodovi i statistika prate profil na svim uređajima, ili igraj kao gost.</p>
+
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Prijava</button>
+      <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Novi račun</button>
+    </div>
+
+    <div id="authFormLogin">
+      <label class="auth-label" for="loginUsername">Korisničko ime</label>
+      <input class="field" id="loginUsername" maxlength="20" placeholder="npr. marko_remi" autocomplete="username">
+      <label class="auth-label" for="loginPassword">Lozinka</label>
+      <input class="field" id="loginPassword" type="password" placeholder="Upiši lozinku" autocomplete="current-password">
+      <button type="button" class="primary" style="width:100%;margin-top:14px" onclick="submitLogin()">Prijavi se</button>
+    </div>
+
+    <div id="authFormRegister" class="hidden">
+      <label class="auth-label" for="regUsername">Korisničko ime (min. 3 znaka)</label>
+      <input class="field" id="regUsername" maxlength="20" placeholder="npr. marko_remi" autocomplete="username">
+      <label class="auth-label" for="regNickname">Nadimak u igri (prikazuje se drugima)</label>
+      <input class="field" id="regNickname" maxlength="18" placeholder="npr. Marko">
+      <label class="auth-label" for="regPassword">Lozinka (min. 4 znaka)</label>
+      <input class="field" id="regPassword" type="password" placeholder="Odaberi lozinku" autocomplete="new-password">
+      <button type="button" class="primary" style="width:100%;margin-top:14px" onclick="submitRegister()">Izradi račun</button>
+    </div>
+
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</div>
+
+<div class="end-overlay" id="endOverlay">
+  <div class="end-icon trophy" id="endIcon">🏆</div>
+  <div class="end-text" id="endLabel">POBJEDA!</div>
+</div>
+
+<main>
+
+<section id="home" class="panel">
+  <div class="hero-wrap">
+    <div>
+      <h1>Vrijeme je za <span class="gold">Remi.</span></h1>
+      <p class="muted">Balkanski Remi 51 sa stalnim korisničkim računom i RC profilom, Hand kartom (i bez podizanja), tajmerom od 30s uz avatara, RC nagradama po plasmanu i unaprijed kreiranim sobama (-100 do -500).</p>
+      <div class="grid">
+        <div class="card-btn">
+          <span>🤖</span>
+          <b>PROTIV RAČUNALA</b>
+          <span class="muted">Odaberi broj AI protivnika i prag bodova:</span>
+          <div class="opt-row" id="aiCountRow">
+            <button type="button" class="opt-chip active" data-ai="1" onclick="selectAiCount(1)">1 AI</button>
+            <button type="button" class="opt-chip" data-ai="2" onclick="selectAiCount(2)">2 AI</button>
+            <button type="button" class="opt-chip" data-ai="3" onclick="selectAiCount(3)">3 AI</button>
+          </div>
+          <div class="opt-row" id="aiThresholdRow">
+            <button type="button" class="opt-chip active" data-th="-100" onclick="selectAiThreshold(-100)">-100</button>
+            <button type="button" class="opt-chip" data-th="-200" onclick="selectAiThreshold(-200)">-200</button>
+            <button type="button" class="opt-chip" data-th="-300" onclick="selectAiThreshold(-300)">-300</button>
+            <button type="button" class="opt-chip" data-th="-400" onclick="selectAiThreshold(-400)">-400</button>
+            <button type="button" class="opt-chip" data-th="-500" onclick="selectAiThreshold(-500)">-500</button>
+          </div>
+          <button type="button" class="primary" style="margin-top:14px;width:100%" onclick="startAI()">Pokreni AI partiju</button>
+        </div>
+
+        <div class="card-btn">
+          <span>🌍</span>
+          <b>ONLINE SOBA</b>
+          <span class="muted">Uđi u gotovu sobu (-100 do -500) ili izradi sobu za <strong id="homeRoomCost">100 RC</strong>.</span>
+          <div class="opt-row" id="onlineThresholdRow">
+            <button type="button" class="opt-chip active" data-oth="-100" onclick="selectOnlineThreshold(-100)">-100</button>
+            <button type="button" class="opt-chip" data-oth="-200" onclick="selectOnlineThreshold(-200)">-200</button>
+            <button type="button" class="opt-chip" data-oth="-300" onclick="selectOnlineThreshold(-300)">-300</button>
+            <button type="button" class="opt-chip" data-oth="-400" onclick="selectOnlineThreshold(-400)">-400</button>
+            <button type="button" class="opt-chip" data-oth="-500" onclick="selectOnlineThreshold(-500)">-500</button>
+          </div>
+          <button type="button" class="secondary" style="margin-top:14px;width:100%" onclick="showOnline()">Otvori Online izbornik</button>
+        </div>
+      </div>
+    </div>
+    <div class="hero-deco-cards">
+      <div class="deco-card red c-left">A♥</div>
+      <div class="deco-card c-mid">🃏</div>
+      <div class="deco-card red c-right">K♦</div>
+    </div>
+  </div>
+</section>
+
+<section id="lobby" class="panel hidden">
+  <h2>Online sobe i RC</h2>
+
+  <h3>Unaprijed kreirane sobe (-100 do -500)</h3>
+  <div class="preset-rooms-grid" id="presetRoomsGrid"></div>
+
+  <div id="choice" class="grid">
+    <button class="card-btn" onclick="createRoom()">
+      <span>✦</span>
+      <b>IZRADI VLASTITU SOBU</b>
+      <span class="muted">Prag: <strong id="lobbyCreateThreshold">-100</strong> · Cijena: <strong id="lobbyCreateCost">100 RC</strong></span>
+    </button>
+    <div class="card-btn">
+      <b>PRIDRUŽI SE PO KODU</b>
+      <input class="field" id="codeInput" maxlength="8" placeholder="Kod sobe">
+      <button class="primary" style="margin-top:10px;width:100%" onclick="joinRoom()">Pridruži se</button>
+    </div>
+  </div>
+
+  <div id="roomPanel" class="hidden">
+    <div class="status" id="roomStatus">Povezivanje...</div>
+    <div class="room-code" id="roomCodeDisplay">----</div>
+    <div class="lobby-list" id="lobbyPlayersList"></div>
+    <div class="actions">
+      <button class="secondary" onclick="copyCode()">Kopiraj kod</button>
+      <button class="primary hidden" id="readyBtn" onclick="toggleReady()">SPREMAN (READY)</button>
+      <button class="primary hidden" id="startBtn" onclick="startGame()" disabled>POKRENI IGRU</button>
+      <button class="secondary" onclick="goHome()">Natrag</button>
+    </div>
+  </div>
+</section>
+
+<section id="game" class="panel hidden">
+  <h2 id="gameTitle">Partija</h2>
+
+  <div class="minus100-box hidden" id="minus100Box">
+    <div class="minus100-title" id="minus100Title">Dostignut prag bodova!</div>
+    <div class="rc-payout-summary hidden" id="rcPayoutSummary"></div>
+    <div class="muted" style="font-size:13px">Želite li započeti novi krug (svi kreću od 0 bodova) ili izaći u glavni meni?</div>
+    <div class="actions">
+      <button class="primary" onclick="chooseAfterMinus100('new_cycle')">Novi krug (od 0 bodova)</button>
+      <button class="secondary" onclick="chooseAfterMinus100('exit_menu')">Glavni meni</button>
+    </div>
+  </div>
+
+  <div class="round-banner hidden" id="lastRoundBanner"></div>
+  <div class="rounds-table-wrap" id="roundsTableWrap"></div>
+  <div class="status" id="turnStatus">Čekanje...</div>
+
+  <div class="table-arena" id="tableArena">
+    <div class="seat-top" id="seatTop"></div>
+    <div class="seat-left" id="seatLeft"></div>
+    <div class="seat-center" id="seatCenter">
+      <div class="center-piles" id="tablePiles"></div>
+      <div class="joker-center-popup hidden" id="jokerChoiceBar"></div>
+    </div>
+    <div class="seat-right" id="seatRight"></div>
+  </div>
+
+  <div class="my-seat-header" id="mySeatHeader"></div>
+  <div class="my-melds-area" id="myMeldsArea"></div>
+
+  <div class="actions">
+    <button class="primary" id="stockBtn" onclick="draw('stock')" disabled>Izvuci iz špila</button>
+    <button class="secondary" id="handCardBtn" onclick="draw('hand')" disabled>Uzmi HAND kartu</button>
+    <button class="secondary" id="placeHandDeckBtn" onclick="placeSelectedOnHandDeck()" disabled>Stavi kartu na HAND</button>
+    <button class="secondary" id="discardBtn" onclick="draw('discard')" disabled>Uzmi odbačenu</button>
+    <button class="primary" id="meldBtn" onclick="layMelds(false)" disabled>Položi kombinacije</button>
+    <button class="secondary" id="handNoPickupBtn" onclick="layMelds(true)" disabled>HAND bez podizanja</button>
+  </div>
+
+  <div class="status" style="text-align:center">
+    Odbačeno: <strong id="topCard">—</strong> · HAND: <strong id="handCardInfo">—</strong> · Špil: <span id="deckCount">—</span> · Položeno: <span id="openPts">0</span> bod.
+  </div>
+
+  <div class="group-bar">
+    <span class="muted" style="font-size:13px">Označi bojom:</span>
+    <button class="gbtn active-0" id="gbtn-0" onclick="setActiveGroup(0)"><span class="dot" style="background:var(--g0)"></span>Komb. 1</button>
+    <button class="gbtn" id="gbtn-1" onclick="setActiveGroup(1)"><span class="dot" style="background:var(--g1)"></span>Komb. 2</button>
+    <button class="gbtn" id="gbtn-2" onclick="setActiveGroup(2)"><span class="dot" style="background:var(--g2)"></span>Komb. 3</button>
+    <button class="gbtn" id="gbtn-3" onclick="setActiveGroup(3)"><span class="dot" style="background:var(--g3)"></span>Komb. 4</button>
+    <button class="secondary" style="padding:7px 10px;font-size:12px" onclick="clearSelection()">Poništi odabir</button>
+  </div>
+  <div class="status" id="selectionSummary" style="text-align:center;font-size:14px">Odaberi karte za kombinacije (ili 1 kartu za odbacivanje / dodavanje / HAND).</div>
+
+  <div class="hand" id="hand"></div>
+
+  <div class="actions">
+    <button class="primary" id="throwBtn" onclick="discardSelected()" disabled>Odbaci odabranu</button>
+    <button class="secondary active-sort" id="sortSuitBtn" onclick="setSortMode('suit')">Sortiraj po znaku</button>
+    <button class="secondary" id="sortRankBtn" onclick="setSortMode('rank')">Sortiraj po broju</button>
+    <button class="secondary" onclick="goHome()">Izbornik</button>
+  </div>
+</section>
+
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const socket = io();
+
+const SUITS = ['♠','♥','♦','♣'];
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const AI_AVATARS = ['🤖','👾','🦾'];
+const TURN_SECONDS = 30;
+const STORAGE_ID_KEY = 'remi_hr51_player_id';
+const STORAGE_NICK_KEY = 'remi_hr51_nickname';
+const STORAGE_TOKEN_KEY = 'remi_hr51_session_token';
+
+function getOrInitLocalIdentity() {
+  let pid = localStorage.getItem(STORAGE_ID_KEY);
+  if (!pid) {
+    pid = 'p-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+    localStorage.setItem(STORAGE_ID_KEY, pid);
+  }
+  const nick = (localStorage.getItem(STORAGE_NICK_KEY) || 'Gost').trim().slice(0, 18) || 'Gost';
+  const token = localStorage.getItem(STORAGE_TOKEN_KEY) || null;
+  return { playerId: pid, nickname: nick, sessionToken: token };
+}
+
+let localIdentity = getOrInitLocalIdentity();
+let isAuthenticated = false;
+let currentUsername = null;
+let selectedAiCount = 1;
+let selectedAiThreshold = -100;
+let selectedOnlineThreshold = -100;
+let myRcBalance = 500;
+let myWins = 0;
+let myGamesPlayed = 0;
+let roomCreateCostRc = 100;
+let presetRooms = [];
+let currentTimerSeconds = null;
+let currentTimerActive = false;
+let pendingJokerPlacement = null;
+
+function openAuthModal(tab = 'login') {
+  switchAuthTab(tab);
+  if ($('authMsg')) {
+    $('authMsg').textContent = '';
+    $('authMsg').className = 'auth-msg';
+  }
+  $('authModalBackdrop').classList.remove('hidden');
+}
+
+function closeAuthModal() {
+  $('authModalBackdrop').classList.add('hidden');
+}
+
+function switchAuthTab(tab) {
+  const isReg = tab === 'register';
+  $('tabLogin').classList.toggle('active', !isReg);
+  $('tabRegister').classList.toggle('active', isReg);
+  $('authFormLogin').classList.toggle('hidden', isReg);
+  $('authFormRegister').classList.toggle('hidden', !isReg);
+}
+
+function setAuthMessage(msg, isOk = false) {
+  const el = $('authMsg');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = isOk ? 'auth-msg ok' : 'auth-msg';
+}
+
+function submitLogin() {
+  const username = ($('loginUsername').value || '').trim();
+  const password = $('loginPassword').value || '';
+  setAuthMessage('');
+  socket.emit('authLogin', { username, password });
+}
+
+function submitRegister() {
+  const username = ($('regUsername').value || '').trim();
+  const nickname = ($('regNickname').value || '').trim();
+  const password = $('regPassword').value || '';
+  setAuthMessage('');
+  socket.emit('authRegister', { username, nickname, password });
+}
+
+function logoutAccount() {
+  const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+  socket.emit('authLogout', {
+    sessionToken: token,
+    guestPlayerId: localIdentity.playerId,
+    guestNickname: 'Gost'
+  });
+}
+
+function clearPendingJokerPlacement() {
+  pendingJokerPlacement = null;
+  const bar = $('jokerChoiceBar');
+  if (bar) {
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+  }
+}
+
+function showJokerChoiceBar(meldId, cardId, options) {
+  pendingJokerPlacement = { meldId, cardId, options };
+  const bar = $('jokerChoiceBar');
+  if (!bar) return;
+
+  const btnsHtml = options.map((opt, idx) =>
+    `<button type="button" class="primary" style="padding:8px 13px;font-size:13px" onclick="confirmJokerChoice(${idx})">🃏 Kao ${opt.label}</button>`
+  ).join('');
+
+  bar.innerHTML = `
+    <div class="joker-popup-title">🃏 Stavi džokera kao:</div>
+    <div class="joker-popup-opts">${btnsHtml}</div>
+    <button type="button" class="secondary" style="padding:6px 12px;font-size:12px" onclick="clearPendingJokerPlacement()">Odustani</button>
+  `;
+  bar.classList.remove('hidden');
+}
+
+document.addEventListener('click', e => {
+  if (pendingJokerPlacement) {
+    const popup = $('jokerChoiceBar');
+    if (popup && !popup.classList.contains('hidden')) {
+      if (!popup.contains(e.target) && !e.target.closest('.meld-box.can-extend')) {
+        clearPendingJokerPlacement();
+      }
+    }
+  }
+  const backdrop = $('authModalBackdrop');
+  if (backdrop && !backdrop.classList.contains('hidden') && e.target === backdrop) {
+    closeAuthModal();
+  }
+});
+
+function confirmJokerChoice(optIdx) {
+  if (!pendingJokerPlacement) return;
+  const { meldId, cardId, options } = pendingJokerPlacement;
+  const chosen = options[optIdx];
+  clearPendingJokerPlacement();
+  if (!chosen) return;
+
+  const choicePayload = { rank: chosen.rank, suit: chosen.suit };
+  if (mode === 'online') {
+    socket.emit('addCardToMeld', { meldId, cardId, jokerChoice: choicePayload });
+  } else if (mode === 'ai') {
+    extendAiMeld(meldId, cardId, choicePayload);
+  }
+}
+
+function resumeIdentityWithServer() {
+  const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+  socket.emit('resumeSession', {
+    sessionToken: token,
+    playerId: localIdentity.playerId,
+    nickname: localIdentity.nickname
+  });
+}
+
+function editNickname() {
+  const next = prompt('Unesi svoj nadimak u igri (maks. 18 znakova):', localIdentity.nickname);
+  if (next === null) return;
+  const clean = next.replace(/\s+/g, ' ').trim().slice(0, 18);
+  if (!clean) return;
+  localIdentity.nickname = clean;
+  if (!isAuthenticated) {
+    localStorage.setItem(STORAGE_NICK_KEY, clean);
+  }
+  updateWalletUi();
+  socket.emit('registerProfile', {
+    playerId: localIdentity.playerId,
+    nickname: clean
+  });
+}
+
+function updateWalletUi() {
+  if ($('nicknameDisplay')) {
+    $('nicknameDisplay').textContent = localIdentity.nickname || 'Gost';
+  }
+  if ($('authStatusBadge')) {
+    if (isAuthenticated && currentUsername) {
+      $('authStatusBadge').textContent = `@${currentUsername}`;
+      $('authStatusBadge').className = 'auth-badge-ok';
+    } else {
+      $('authStatusBadge').textContent = 'Gost';
+      $('authStatusBadge').className = 'auth-badge-guest';
+    }
+  }
+  if ($('authOpenBtn')) {
+    $('authOpenBtn').textContent = isAuthenticated ? 'Račun' : 'Prijava / Račun';
+  }
+  if ($('authLogoutBtn')) {
+    $('authLogoutBtn').classList.toggle('hidden', !isAuthenticated);
+  }
+  if ($('statsBadge')) {
+    $('statsBadge').textContent = `🏆 ${myWins} pobj. · ${myGamesPlayed} partija`;
+  }
+  if ($('rcBalanceBadge')) {
+    $('rcBalanceBadge').textContent = `🪙 ${myRcBalance} RC`;
+  }
+  if ($('homeRoomCost')) {
+    $('homeRoomCost').textContent = `${roomCreateCostRc} RC`;
+  }
+  if ($('lobbyCreateCost')) {
+    $('lobbyCreateCost').textContent = `${roomCreateCostRc} RC`;
+  }
+}
+
+socket.on('connect', () => {
+  resumeIdentityWithServer();
+});
+
+socket.on('authSuccess', payload => {
+  if (!payload) return;
+  isAuthenticated = true;
+  currentUsername = payload.username || null;
+  if (payload.sessionToken) {
+    localIdentity.sessionToken = payload.sessionToken;
+    localStorage.setItem(STORAGE_TOKEN_KEY, payload.sessionToken);
+  }
+  if (payload.nickname) {
+    localIdentity.nickname = payload.nickname;
+  }
+  updateWalletUi();
+  setAuthMessage(payload.message || 'Prijavljen/a!', true);
+  setTimeout(() => closeAuthModal(), 500);
+});
+
+socket.on('authError', msg => {
+  setAuthMessage(msg || 'Greška pri prijavi.', false);
+});
+
+socket.on('authLoggedOut', payload => {
+  isAuthenticated = false;
+  currentUsername = null;
+  localIdentity.sessionToken = null;
+  localStorage.removeItem(STORAGE_TOKEN_KEY);
+  localIdentity.nickname = (payload && payload.nickname) || 'Gost';
+  localStorage.setItem(STORAGE_NICK_KEY, localIdentity.nickname);
+  updateWalletUi();
+  closeAuthModal();
+});
+
+function getPlacementReward(threshold, placeZeroBased) {
+  const sessionSize = Math.abs(Number(threshold) || 100);
+  const multipliers = [1.0, 0.6, 0.4, 0.2];
+  return Math.round(sessionSize * (multipliers[placeZeroBased] ?? 0));
+}
+
+function renderPresetRooms() {
+  const grid = $('presetRoomsGrid');
+  if (!grid) return;
+
+  const list = presetRooms.length
+    ? presetRooms
+    : [-100, -200, -300, -400, -500].map(th => ({
+        code: `PRESET${Math.abs(th)}`,
+        title: `Soba ${th}`,
+        loseThreshold: th,
+        rewardFirstRc: Math.abs(th),
+        playerCount: 0,
+        maxPlayers: 4,
+        gameStarted: false
+      }));
+
+  grid.innerHTML = list.map(r => {
+    const fullOrStarted = r.gameStarted || r.playerCount >= r.maxPlayers;
+    const statusText = r.gameStarted
+      ? 'Partija u tijeku'
+      : `Igrača: ${r.playerCount}/${r.maxPlayers} · 1. mjesto: +${r.rewardFirstRc} RC`;
+    return `
+      <div class="preset-room-card">
+        <strong>${r.title}</strong>
+        <span class="muted" style="font-size:12px">${statusText}</span>
+        <button type="button" class="primary" style="margin-top:auto;padding:8px 12px;font-size:13px"
+          ${fullOrStarted ? 'disabled' : ''}
+          onclick="joinPresetRoom(${r.loseThreshold})">
+          ${fullOrStarted ? 'Zauzeto' : 'Uđi u sobu'}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function joinPresetRoom(th) {
+  socket.emit('joinPresetRoom', th);
+}
+
+function selectAiCount(cnt) {
+  selectedAiCount = cnt;
+  document.querySelectorAll('#aiCountRow .opt-chip').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.ai) === cnt);
+  });
+}
+
+function selectAiThreshold(th) {
+  selectedAiThreshold = th;
+  document.querySelectorAll('#aiThresholdRow .opt-chip').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.th) === th);
+  });
+}
+
+function selectOnlineThreshold(th) {
+  selectedOnlineThreshold = th;
+  document.querySelectorAll('#onlineThresholdRow .opt-chip').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.oth) === th);
+  });
+  if ($('lobbyCreateThreshold')) {
+    $('lobbyCreateThreshold').textContent = String(th);
+  }
+}
+
+function renderAvatarTimerHtml(isActiveTurn) {
+  if (!isActiveTurn || !currentTimerActive || typeof currentTimerSeconds !== 'number') {
+    return '';
+  }
+  const safe = Math.max(0, currentTimerSeconds);
+  const urg = safe <= 8 ? ' urgent' : '';
+  return `<span class="avatar-timer${urg}" data-role="active-turn-timer">⏱ ${safe}s</span>`;
+}
+
+function updateTimerBadge(seconds, active) {
+  currentTimerActive = !!active && typeof seconds === 'number';
+  currentTimerSeconds = currentTimerActive ? Math.max(0, seconds) : null;
+
+  document.querySelectorAll('[data-role="active-turn-timer"]').forEach(el => {
+    if (!currentTimerActive) {
+      el.remove();
+      return;
+    }
+    el.textContent = `⏱ ${currentTimerSeconds}s`;
+    el.classList.toggle('urgent', currentTimerSeconds <= 8);
+  });
+}
+
+const isRed = c => c && ((c.effectiveSuit || c.suit) === '♥' || (c.effectiveSuit || c.suit) === '♦');
+const label = c => !c ? '—' : (c.suit === 'JOKER' ? '🃏' : c.rank + c.suit);
+const rankText = c => !c ? '' : (c.suit === 'JOKER' ? '★' : c.rank);
+const suitText = c => !c ? '' : (c.suit === 'JOKER' ? '🃏' : c.suit);
+
+function baseCardPoints(card, isAceLowInSeq = false) {
+  if (!card) return 0;
+  if (card.suit === 'JOKER') return 20;
+  if (card.rank === 'A') return isAceLowInSeq ? 1 : 10;
+  if (['10','J','Q','K'].includes(card.rank)) return 10;
+  return Number(card.rank);
+}
+
+function handRemainingPoints(cards) {
+  if (!Array.isArray(cards)) return 0;
+  return cards.reduce((sum, c) => sum + baseCardPoints(c, false), 0);
+}
+
+function rankToSeqVal(rank, aceHigh = false) {
+  if (rank === 'A') return aceHigh ? 14 : 1;
+  return RANKS.indexOf(rank) + 1;
+}
+
+function seqValToRank(v) {
+  if (v === 1 || v === 14) return 'A';
+  return RANKS[v - 1];
+}
+
+function evaluateMeldWithChoice(cards, preferredSub = null) {
+  if (!Array.isArray(cards) || cards.length < 3) return null;
+  const norm = cards.filter(c => c.suit !== 'JOKER');
+  const jokers = cards.filter(c => c.suit === 'JOKER');
+  if (!norm.length) return null;
+
+  const sameRank = norm.every(c => c.rank === norm[0].rank) &&
+                   new Set(norm.map(c => c.suit)).size === norm.length &&
+                   norm.length + jokers.length <= 4;
+
+  if (sameRank) {
+    const rank = norm[0].rank;
+    const usedSuits = new Set(norm.map(c => c.suit));
+    const missingSuits = SUITS.filter(s => !usedSuits.has(s));
+    const orderedCards = [...norm].sort((a,b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit));
+    let points = norm.reduce((sum, c) => sum + baseCardPoints(c, false), 0);
+    const singlePts = baseCardPoints(norm[0], false);
+
+    for (let i = 0; i < jokers.length; i++) {
+      const subSuit = missingSuits[i] || SUITS[0];
+      orderedCards.push({
+        ...jokers[i],
+        isJokerSubstitute: true,
+        effectiveSuit: subSuit,
+        effectiveRank: rank,
+        effectivePoints: singlePts
+      });
+      points += singlePts;
+    }
+    return { valid: true, type: 'set', orderedCards, points, options: [] };
+  }
+
+  if (norm.every(c => c.suit === norm[0].suit)) {
+    const suit = norm[0].suit;
+    const candidates = [];
+
+    for (const aceHigh of [false, true]) {
+      const vals = norm.map(c => rankToSeqVal(c.rank, aceHigh));
+      if (new Set(vals).size !== vals.length) continue;
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+
+      for (let start = 1; start <= minV; start++) {
+        const end = start + cards.length - 1;
+        if (end > 14 || minV < start || maxV > end) continue;
+
+        const normByVal = new Map();
+        for (const c of norm) normByVal.set(rankToSeqVal(c.rank, aceHigh), c);
+
+        const missingVals = [];
+        for (let v = start; v <= end; v++) {
+          if (!normByVal.has(v)) missingVals.push(v);
+        }
+        if (missingVals.length !== jokers.length) continue;
+
+        const isAceLowSeq = !aceHigh && start === 1 && norm.some(c => c.rank === 'A');
+        const orderedCards = [];
+        const jokerPlacements = [];
+        let jokIdx = 0;
+        let points = 0;
+
+        for (let v = start; v <= end; v++) {
+          if (normByVal.has(v)) {
+            const c = normByVal.get(v);
+            const pts = baseCardPoints(c, isAceLowSeq);
+            orderedCards.push({ ...c, effectivePoints: pts });
+            points += pts;
+          } else {
+            const jCard = jokers[jokIdx++];
+            const subRank = seqValToRank(v);
+            const isSubAceLow = !aceHigh && v === 1;
+            const pts = baseCardPoints({ suit, rank: subRank }, isSubAceLow);
+            const placed = {
+              ...jCard,
+              isJokerSubstitute: true,
+              effectiveSuit: suit,
+              effectiveRank: subRank,
+              effectivePoints: pts
+            };
+            orderedCards.push(placed);
+            jokerPlacements.push({
+              jokerId: jCard.id,
+              suit,
+              rank: subRank,
+              label: `${subRank}${suit}`,
+              points: pts
+            });
+            points += pts;
+          }
+        }
+
+        const primaryPlacement = jokerPlacements[0] || null;
+        const optKey = primaryPlacement
+          ? `${primaryPlacement.rank}${primaryPlacement.suit}-${start}-${aceHigh ? 'H' : 'L'}`
+          : `run-${start}`;
+
+        candidates.push({
+          valid: true,
+          type: 'run',
+          orderedCards,
+          points,
+          primaryPlacement,
+          optKey
+        });
+      }
+    }
+
+    if (!candidates.length) return null;
+
+    const deduped = [];
+    const seenKeys = new Set();
+    for (const cand of candidates) {
+      if (!seenKeys.has(cand.optKey)) {
+        seenKeys.add(cand.optKey);
+        deduped.push(cand);
+      }
+    }
+
+    const options = deduped
+      .filter(c => c.primaryPlacement)
+      .map(c => ({
+        key: c.optKey,
+        rank: c.primaryPlacement.rank,
+        suit: c.primaryPlacement.suit,
+        label: c.primaryPlacement.label,
+        points: c.points
+      }));
+
+    let chosen = deduped[0];
+    if (preferredSub && preferredSub.rank && preferredSub.suit) {
+      const matched = deduped.find(
+        c =>
+          c.primaryPlacement &&
+          c.primaryPlacement.rank === preferredSub.rank &&
+          c.primaryPlacement.suit === preferredSub.suit
+      );
+      if (matched) chosen = matched;
+    }
+
+    return {
+      valid: true,
+      type: 'run',
+      orderedCards: chosen.orderedCards,
+      points: chosen.points,
+      options
+    };
+  }
+
+  return null;
+}
+
+function evaluateMeld(cards) {
+  return evaluateMeldWithChoice(cards, null);
+}
+
+function tryReplaceJokerInMeld(meldCards, cardToAdd) {
+  if (!cardToAdd || cardToAdd.suit === 'JOKER') return null;
+
+  const evCurrent = evaluateMeld(meldCards);
+  if (!evCurrent || !evCurrent.valid) return null;
+
+  if (evCurrent.type === 'set') {
+    const currentSuits = new Set(
+      evCurrent.orderedCards.map(c => (c.isJokerSubstitute ? c.effectiveSuit : c.suit))
+    );
+    const hasAllFourSuits =
+      currentSuits.size === 4 && SUITS.every(s => currentSuits.has(s));
+    if (!hasAllFourSuits) return null;
+  }
+
+  const jokerSubIdx = evCurrent.orderedCards.findIndex(
+    c =>
+      c.isJokerSubstitute &&
+      c.effectiveSuit === cardToAdd.suit &&
+      c.effectiveRank === cardToAdd.rank
+  );
+  if (jokerSubIdx < 0) return null;
+
+  const replacedSub = evCurrent.orderedCards[jokerSubIdx];
+  const reclaimedJoker = {
+    id: replacedSub.id,
+    suit: 'JOKER',
+    rank: 'JOKER'
+  };
+
+  let removedOneJoker = false;
+  const nextRawCards = [];
+  for (const c of meldCards) {
+    if (!removedOneJoker && c.suit === 'JOKER' && c.id === reclaimedJoker.id) {
+      removedOneJoker = true;
+      continue;
+    }
+    nextRawCards.push({ id: c.id, suit: c.suit, rank: c.rank });
+  }
+  if (!removedOneJoker) {
+    const anyJokIdx = nextRawCards.findIndex(c => c.suit === 'JOKER');
+    if (anyJokIdx >= 0) nextRawCards.splice(anyJokIdx, 1);
+  }
+  nextRawCards.push({ id: cardToAdd.id, suit: cardToAdd.suit, rank: cardToAdd.rank });
+
+  const evNext = evaluateMeld(nextRawCards);
+  if (!evNext || !evNext.valid) return null;
+
+  return {
+    ok: true,
+    orderedCards: evNext.orderedCards,
+    points: evNext.points,
+    reclaimedJoker
+  };
+}
+
+function makeDeck() {
+  const d = [];
+  for (let pack = 0; pack < 2; pack++) {
+    for (const s of SUITS) for (const r of RANKS) d.push({id: `${pack}-${s}-${r}`, suit: s, rank: r});
+    d.push({id: `${pack}-j1`, suit: 'JOKER', rank: 'JOKER'});
+    d.push({id: `${pack}-j2`, suit: 'JOKER', rank: 'JOKER'});
+  }
+  for (let i = d.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+  return d;
+}
+
+let endTimer = null;
+function showEndEffect(type, msg) {
+  const iconEl = $('endIcon');
+  const labelEl = $('endLabel');
+  if (type === 'win') {
+    iconEl.textContent = '🏆';
+    iconEl.className = 'end-icon trophy';
+    labelEl.className = 'end-text';
+  } else {
+    iconEl.textContent = '💀';
+    iconEl.className = 'end-icon skull';
+    labelEl.className = 'end-text lose';
+  }
+  labelEl.textContent = msg;
+  $('endOverlay').classList.add('show');
+  if (endTimer) clearTimeout(endTimer);
+  endTimer = setTimeout(() => {
+    $('endOverlay').classList.remove('show');
+  }, 2600);
+}
+
+function renderLastRoundBanner(summary) {
+  const el = $('lastRoundBanner');
+  if (!summary || !Array.isArray(summary.items) || !summary.items.length) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.remove('hidden');
+  const pills = summary.items.map(it => {
+    const sign = it.delta > 0 ? `+${it.delta}` : `${it.delta}`;
+    return `<span class="round-pill">${it.label}: <strong>${sign}</strong> (${it.note}) · Ukupno: ${it.total}</span>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="round-banner-title">Rezultat završene runde #${summary.roundNumber} — izašao/la: ${summary.winnerLabel}</div>
+    <div class="round-banner-list">${pills}</div>
+  `;
+}
+
+function renderRoundsTableHtml(players, roundHistory, scores, threshold = -100) {
+  if (!players || !players.length) return '';
+
+  const headCols = players.map(p =>
+    `<th>${p.avatar || '👤'} ${p.name}${p.isMe ? ' (Ti)' : ''}</th>`
+  ).join('');
+
+  const roundRows = (roundHistory || []).map(r => {
+    const cells = players.map(p => {
+      const val = (r.deltas && r.deltas[p.id]) ?? 0;
+      const sign = val > 0 ? `+${val}` : `${val}`;
+      return `<td>${sign}</td>`;
+    }).join('');
+    return `<tr><td>Runda #${r.roundNumber}</td>${cells}</tr>`;
+  }).join('');
+
+  const totalCells = players.map(p => {
+    const tot = scores ? (scores[p.id] ?? 0) : (p.score ?? 0);
+    const danger = tot <= threshold ? 'danger-score' : '';
+    return `<td class="${danger}">${tot} bod.</td>`;
+  }).join('');
+
+  return `
+    <table class="rounds-table">
+      <thead>
+        <tr>
+          <th>Runda (prag ${threshold})</th>
+          ${headCols}
+        </tr>
+      </thead>
+      <tbody>
+        ${roundRows || `<tr><td colspan="${players.length + 1}" class="muted">Još nema završenih rundi</td></tr>`}
+        <tr class="total-row">
+          <td>UKUPNO</td>
+          ${totalCells}
+        </tr>
+      </tbody>
+    </table>
+  `;
+}
+
+let sortMode = 'suit';
+
+function compareCards(a, b) {
+  if (a.suit === 'JOKER' && b.suit === 'JOKER') return 0;
+  if (a.suit === 'JOKER') return 1;
+  if (b.suit === 'JOKER') return -1;
+
+  if (sortMode === 'rank') {
+    return RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
+  }
+  return SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank);
+}
+
+function updateSortButtons() {
+  $('sortSuitBtn').classList.toggle('active-sort', sortMode === 'suit');
+  $('sortRankBtn').classList.toggle('active-sort', sortMode === 'rank');
+}
+
+function applyCurrentSortToHand(hand) {
+  if (!Array.isArray(hand)) return;
+  hand.sort(compareCards);
+}
+
+function setSortMode(modeType) {
+  sortMode = modeType;
+  updateSortButtons();
+  if (mode === 'ai' && G && G.players && G.players[0]) {
+    applyCurrentSortToHand(G.players[0].hand);
+    renderAI();
+  } else if (mode === 'online') {
+    applyCurrentSortToHand(onlineHand);
+    renderOnline();
+  }
+}
+
+let draggedCardId = null;
+
+function reorderHandArray(hand, sourceId, targetId) {
+  if (!sourceId || !targetId || sourceId === targetId) return;
+  const fromIdx = hand.findIndex(c => c.id === sourceId);
+  const toIdx = hand.findIndex(c => c.id === targetId);
+  if (fromIdx < 0 || toIdx < 0) return;
+  const [moved] = hand.splice(fromIdx, 1);
+  hand.splice(toIdx, 0, moved);
+}
+
+let tableDropBound = false;
+function ensureTableGroupDropZone() {
+  if (tableDropBound) return;
+  tableDropBound = true;
+
+  const arena = $('tableArena');
+  if (!arena) return;
+
+  arena.addEventListener('dragover', e => {
+    if (cardGroups.size >= 3) {
+      e.preventDefault();
+      arena.classList.add('group-drop-hover');
+    }
+  });
+
+  arena.addEventListener('dragleave', e => {
+    if (!arena.contains(e.relatedTarget)) {
+      arena.classList.remove('group-drop-hover');
+    }
+  });
+
+  arena.addEventListener('drop', e => {
+    if (cardGroups.size >= 3) {
+      e.preventDefault();
+      arena.classList.remove('group-drop-hover');
+      draggedCardId = null;
+      layMelds(false);
+    }
+  });
+}
+
+function attachHandDragAndDrop(el, cardId, getHandRef, rerenderFn) {
+  el.draggable = true;
+
+  el.addEventListener('dragstart', e => {
+    draggedCardId = cardId;
+    el.classList.add('dragging');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', cardId);
+    }
+  });
+
+  el.addEventListener('dragend', () => {
+    draggedCardId = null;
+    document.querySelectorAll('.pcard, .pile-card, .meld-box, .hand-table-spot, .table-arena').forEach(node => {
+      node.classList.remove('dragging', 'drop-target', 'drop-discard-hover', 'meld-drop-hover', 'drop-hand-hover', 'group-drop-hover');
+    });
+  });
+
+  el.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (draggedCardId && draggedCardId !== cardId) {
+      el.classList.add('drop-target');
+    }
+  });
+
+  el.addEventListener('dragleave', () => {
+    el.classList.remove('drop-target');
+  });
+
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    el.classList.remove('drop-target');
+    const srcId = draggedCardId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+    const hand = getHandRef();
+    if (hand && srcId && srcId !== cardId) {
+      reorderHandArray(hand, srcId, cardId);
+      draggedCardId = null;
+      rerenderFn();
+    }
+  });
+}
+
+function attachMeldDropAndClick(containerEl, canExtend, onExtendCardToMeld) {
+  if (!canExtend || !onExtendCardToMeld) return;
+
+  containerEl.querySelectorAll('.meld-box.can-extend').forEach(box => {
+    const meldId = box.getAttribute('data-meld-id');
+
+    box.onclick = e => {
+      e.stopPropagation();
+      const [cardId] = [...cardGroups.keys()];
+      if (cardId) onExtendCardToMeld(meldId, cardId);
+    };
+
+    box.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      box.classList.add('meld-drop-hover');
+    });
+
+    box.addEventListener('dragleave', () => {
+      box.classList.remove('meld-drop-hover');
+    });
+
+    box.addEventListener('drop', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      box.classList.remove('meld-drop-hover');
+      const cardId = draggedCardId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+      draggedCardId = null;
+      if (cardId) onExtendCardToMeld(meldId, cardId);
+    });
+  });
+}
+
+function renderPlayerMeldsHtml(melds, canExtend) {
+  if (!melds || !melds.length) {
+    return '<div class="muted" style="font-size:12px">Nema položenih kombinacija</div>';
+  }
+  return melds.map(m => {
+    const ev = evaluateMeld(m.cards);
+    const cardsToShow = ev ? ev.orderedCards : m.cards;
+    const ptsToShow = ev ? ev.points : m.points;
+
+    const cardsHtml = cardsToShow.map(c => {
+      const dispRank = c.isJokerSubstitute ? c.effectiveRank : rankText(c);
+      const dispSuit = c.isJokerSubstitute ? c.effectiveSuit : suitText(c);
+      const redCls = (dispSuit === '♥' || dispSuit === '♦') ? 'red' : '';
+      const subCls = c.isJokerSubstitute ? 'jok-sub' : '';
+      const tag = c.isJokerSubstitute ? '<span class="jok-tag">🃏</span>' : '';
+      return `<div class="mcard ${redCls} ${subCls}">${dispRank}${dispSuit}${tag}</div>`;
+    }).join('');
+
+    const extCls = canExtend ? 'can-extend' : '';
+    const hint = canExtend ? ' · klikni ili dovuci kartu' : '';
+
+    return `
+      <div class="meld-box ${extCls}" data-meld-id="${m.id || ''}" title="${canExtend ? 'Dodaj kartu ili zamijeni džokera' : ''}">
+        <div class="meld-meta">${ptsToShow} bod.${hint}</div>
+        <div class="meld-cards">${cardsHtml}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderFaceCardHtml(card, extraClass = '') {
+  if (!card) return '';
+  return `
+    <div class="pile-card face ${isRed(card) ? 'red' : ''} ${extraClass}">
+      <div class="c-corner">${rankText(card)}${card.suit !== 'JOKER' ? suitText(card) : ''}</div>
+      <div class="c-center">${suitText(card)}</div>
+      <div class="c-corner bot">${rankText(card)}${card.suit !== 'JOKER' ? suitText(card) : ''}</div>
+    </div>
+  `;
+}
+
+function renderHandSpotInnerHtml(handCard, canDrawHand, canPlaceOnHand, canDropHand) {
+  if (!handCard) {
+    const activeTxt = (canPlaceOnHand || canDropHand) ? 'POLOŽI' : 'PRAZNO';
+    const hintTxt = (canPlaceOnHand || canDropHand) ? 'Klikni ili dovuci kartu' : 'HAND polje';
+    return `
+      <div class="hand-mini-card empty-hand">HAND<br>${activeTxt}</div>
+      <div class="hand-mini-tag">${hintTxt}</div>
+    `;
+  }
+  return `
+    <div class="hand-mini-card ${isRed(handCard) ? 'red' : ''} ${canDrawHand ? '' : 'disabled-pile'}">
+      <div style="font-size:10px;line-height:1">${rankText(handCard)}${handCard.suit !== 'JOKER' ? suitText(handCard) : ''}</div>
+      <div class="hand-mini-center">${suitText(handCard)}</div>
+      <div style="font-size:9px;line-height:1;text-align:right;color:#9333ea">HAND</div>
+    </div>
+    <div class="hand-mini-tag">HAND: ${label(handCard)}</div>
+  `;
+}
+
+function renderTablePiles({
+  deckCount,
+  handCard,
+  discardTop,
+  discardPrev,
+  discardCount,
+  canDrawStock,
+  canDrawHand,
+  canPlaceOnHand,
+  canDropHand,
+  canDrawDiscard,
+  canDropDiscard,
+  onDropDiscardCardId,
+  onDropHandCardId
+}) {
+  ensureTableGroupDropZone();
+  const stockClass = `pile-card back ${canDrawStock ? 'clickable' : 'disabled-pile'}`;
+
+  const discardTopHtml = discardTop
+    ? renderFaceCardHtml(discardTop, `top-layer ${canDrawDiscard ? 'clickable' : (deckCount ? 'disabled-pile' : '')}`)
+    : `<div class="pile-card empty-slot top-layer">Baci kartu</div>`;
+  const discardPrevHtml = discardPrev ? renderFaceCardHtml(discardPrev, 'prev-layer') : '';
+
+  const handSpotClass = `hand-table-spot ${(canDrawHand || canPlaceOnHand) ? 'can-act' : ''} ${canDropHand ? 'can-drop' : ''}`;
+
+  $('tablePiles').innerHTML = `
+    <div class="pile-box">
+      <div class="pile-stack">
+        <div class="${stockClass}" id="stockPileCard" title="${canDrawStock ? 'Klikni za vučenje iz špila' : 'Špil'}">
+          <div style="font-size:22px">♠</div>
+          <div style="font-size:12px;margin-top:4px">${deckCount}</div>
+        </div>
+      </div>
+      <div class="pile-label">Špil (${deckCount})</div>
+    </div>
+
+    <div class="pile-box">
+      <div class="${handSpotClass}" id="handSpotEl" title="Položi kartu na HAND polje (klikom ili drag & dropom)">
+        ${renderHandSpotInnerHtml(handCard, canDrawHand, canPlaceOnHand, canDropHand)}
+      </div>
+      <div class="pile-label">HAND polje</div>
+    </div>
+
+    <div class="pile-box">
+      <div class="pile-stack" id="discardDropZone">
+        ${discardPrevHtml}
+        ${discardTopHtml}
+      </div>
+      <div class="pile-label">Odbačeno${discardCount ? ` (${discardCount})` : ''}</div>
+    </div>
+  `;
+
+  const stockEl = $('stockPileCard');
+  if (stockEl && canDrawStock) {
+    stockEl.onclick = () => draw('stock');
+  }
+
+  const handSpotEl = $('handSpotEl');
+  if (handSpotEl) {
+    if (canDrawHand) {
+      handSpotEl.onclick = () => draw('hand');
+    } else if (canPlaceOnHand) {
+      handSpotEl.onclick = () => placeSelectedOnHandDeck();
+    }
+
+    if (canDropHand && onDropHandCardId) {
+      handSpotEl.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        handSpotEl.classList.add('drop-hand-hover');
+      });
+      handSpotEl.addEventListener('dragleave', () => {
+        handSpotEl.classList.remove('drop-hand-hover');
+      });
+      handSpotEl.addEventListener('drop', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        handSpotEl.classList.remove('drop-hand-hover');
+        const cid = draggedCardId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+        draggedCardId = null;
+        if (cid) onDropHandCardId(cid);
+      });
+    }
+  }
+
+  const topDiscardEl = $('tablePiles').querySelector('.pile-card.face.top-layer');
+  if (topDiscardEl && canDrawDiscard) {
+    topDiscardEl.onclick = () => draw('discard');
+  }
+
+  const discardZone = $('discardDropZone');
+  if (discardZone && canDropDiscard && onDropDiscardCardId) {
+    discardZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      discardZone.classList.add('drop-discard-hover');
+    });
+    discardZone.addEventListener('dragleave', () => {
+      discardZone.classList.remove('drop-discard-hover');
+    });
+    discardZone.addEventListener('drop', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      discardZone.classList.remove('drop-discard-hover');
+      const cid = draggedCardId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+      draggedCardId = null;
+      if (cid) onDropDiscardCardId(cid);
+    });
+  }
+}
+
+let activeGroup = 0;
+let cardGroups = new Map();
+
+function setActiveGroup(g) {
+  activeGroup = g;
+  for (let i = 0; i < 4; i++) {
+    $('gbtn-' + i).className = 'gbtn' + (i === g ? ` active-${i}` : '');
+  }
+}
+
+function clearSelection() {
+  cardGroups.clear();
+  clearPendingJokerPlacement();
+  refreshCurrentView();
+}
+
+function toggleCardGroup(cardId) {
+  clearPendingJokerPlacement();
+  if (cardGroups.get(cardId) === activeGroup) {
+    cardGroups.delete(cardId);
+  } else {
+    cardGroups.set(cardId, activeGroup);
+  }
+  refreshCurrentView();
+}
+
+function getGroupedCards(hand) {
+  const groups = [[], [], [], []];
+  for (const c of hand) {
+    if (cardGroups.has(c.id)) {
+      groups[cardGroups.get(c.id)].push(c);
+    }
+  }
+  return groups.filter(g => g.length > 0);
+}
+
+function updateSelectionSummary(hand, isOpened, canExtendMelds) {
+  const nonEmptyGroups = getGroupedCards(hand);
+  const totalSelected = cardGroups.size;
+
+  if (totalSelected === 0) {
+    $('selectionSummary').innerHTML = 'Odaberi karte za kombinacije (ili 1 kartu za odbacivanje / dodavanje / HAND).';
+    return { canLay: false, totalPoints: 0 };
+  }
+
+  if (totalSelected === 1) {
+    const c = hand.find(x => cardGroups.has(x.id));
+    const extendHint = canExtendMelds
+      ? ' · klikni ili dovuci na otvorenu kombinaciju'
+      : '';
+    $('selectionSummary').innerHTML = `Odabrana 1 karta (${c ? label(c) : ''}) — spremna za odbacivanje ili HAND polje${extendHint}.`;
+    return { canLay: false, totalPoints: 0 };
+  }
+
+  let totalPoints = 0;
+  let allValid = true;
+  const parts = nonEmptyGroups.map((cards, idx) => {
+    const ev = evaluateMeld(cards);
+    const ok = !!(ev && ev.valid);
+    const pts = ok ? ev.points : cards.reduce((s, c) => s + baseCardPoints(c, false), 0);
+    totalPoints += pts;
+    if (!ok) allValid = false;
+    return `Komb. ${idx + 1}: <strong>${pts} bod.</strong> ${ok ? '✅' : '❌ (min. 3 u nizu/terci)'}`;
+  });
+
+  const openCheck = isOpened
+    ? 'već otvoren/a ✅'
+    : (totalPoints >= 51 ? 'dovoljno za otvaranje (≥ 51) ✅' : `treba još ${51 - totalPoints} bod. za 51 ⚠️`);
+
+  $('selectionSummary').innerHTML = `${parts.join(' · ')} <br> Ukupno: <strong>${totalPoints} bod.</strong> (${openCheck}) · <em>Skupinu možeš i povući na stol</em>`;
+
+  const canLay = allValid && (isOpened || totalPoints >= 51);
+  return { canLay, totalPoints };
+}
+
+function refreshCurrentView() {
+  if (mode === 'ai') renderAI();
+  else if (mode === 'online') renderOnline();
+}
+
+let mode = null;
+function show(el) {
+  ['home','lobby','game'].forEach(s => $(s).classList.add('hidden'));
+  $(el).classList.remove('hidden');
+  $('homeBtn').classList.toggle('hidden', el === 'home');
+  if (el !== 'game') {
+    clearAiTimer();
+    clearPendingJokerPlacement();
+    updateTimerBadge(null, false);
+  }
+}
+function goHome() {
+  if (mode === 'online') {
+    socket.emit('leaveGameRoom');
+  }
+  mode = null;
+  cardGroups.clear();
+  clearPendingJokerPlacement();
+  setActiveGroup(0);
+  $('minus100Box').classList.add('hidden');
+  $('rcPayoutSummary').classList.add('hidden');
+  show('home');
+  socket.emit('requestLobbyData');
+}
+function showOnline() {
+  if ($('lobbyCreateThreshold')) {
+    $('lobbyCreateThreshold').textContent = String(selectedOnlineThreshold);
+  }
+  updateWalletUi();
+  renderPresetRooms();
+  socket.emit('requestLobbyData');
+  show('lobby');
+  $('choice').classList.remove('hidden');
+  $('roomPanel').classList.add('hidden');
+}
+function setStatus(t) { $('turnStatus').textContent = t; }
+
+function chooseAfterMinus100(choice) {
+  if (mode === 'online') {
+    socket.emit('chooseAfterMinus100', choice);
+    return;
+  }
+  if (mode === 'ai' && G) {
+    if (choice === 'exit_menu') {
+      goHome();
+      return;
+    }
+    if (choice === 'new_cycle') {
+      $('minus100Box').classList.add('hidden');
+      $('rcPayoutSummary').classList.add('hidden');
+      G.players.forEach(p => { p.score = 0; });
+      G.roundNumber = 0;
+      G.roundHistory = [];
+      G.lastRoundSummary = null;
+      startNextAiRound(0);
+    }
+  }
+}
+
+/* ======================================================================
+   MOD 1 — PROTIV RAČUNALA (1-3 AI, PRAG -100..-500, TAJMER 30s, RC)
+   ====================================================================== */
+let G = null;
+let aiTimerInterval = null;
+let aiBotTimeout = null;
+
+function clearAiTimer() {
+  if (aiTimerInterval) {
+    clearInterval(aiTimerInterval);
+    aiTimerInterval = null;
+  }
+  if (aiBotTimeout) {
+    clearTimeout(aiBotTimeout);
+    aiBotTimeout = null;
+  }
+}
+
+function startAiTurnCountdown() {
+  clearAiTimer();
+  if (!G || G.turnIndex === 'ended') return;
+
+  G.timeLeft = TURN_SECONDS;
+  updateTimerBadge(G.timeLeft, true);
+
+  aiTimerInterval = setInterval(() => {
+    if (!G || mode !== 'ai' || G.turnIndex === 'ended') {
+      clearAiTimer();
+      return;
+    }
+    G.timeLeft -= 1;
+    updateTimerBadge(Math.max(0, G.timeLeft), true);
+
+    if (G.timeLeft <= 0) {
+      clearAiTimer();
+      clearPendingJokerPlacement();
+      const curPlayer = G.players[G.turnIndex];
+      if (!curPlayer) return;
+
+      if (!G.drawn) {
+        const card = G.deck.pop() || G.discard.pop() || null;
+        if (card) curPlayer.hand.push(card);
+        G.drawn = true;
+      }
+
+      if (curPlayer.hand.length > 0) {
+        const thrown = curPlayer.hand.pop();
+        G.discard.push(thrown);
+      }
+
+      G.drawn = false;
+      if (curPlayer.hand.length === 0) {
+        return settleAiRound(curPlayer.id, 'normal_out');
+      }
+
+      G.turnIndex = (G.turnIndex + 1) % G.players.length;
+      setStatus('⏱ Isteklo je 30 sekundi — potez je automatski završen.');
+      renderAI();
+      startAiTurnCountdown();
+      scheduleAiTurnIfNeeded();
+    }
+  }, 1000);
+}
+
+function scheduleAiTurnIfNeeded() {
+  if (!G || mode !== 'ai' || G.turnIndex === 'ended') return;
+  const curPlayer = G.players[G.turnIndex];
+  if (curPlayer && curPlayer.isAI) {
+    aiBotTimeout = setTimeout(aiTurn, 850);
+  }
+}
+
+function buildAiPlayers(aiCount) {
+  const list = [
+    { id: 'me', name: localIdentity.nickname || 'Ti', avatar: '😎', isAI: false, isMe: true, hand: [], melds: [], opened: false, score: 0, handNoPickup: false, handFailed: false }
+  ];
+  for (let i = 0; i < aiCount; i++) {
+    list.push({
+      id: `ai-${i + 1}`,
+      name: `AI ${i + 1}`,
+      avatar: AI_AVATARS[i % AI_AVATARS.length],
+      isAI: true,
+      isMe: false,
+      hand: [],
+      melds: [],
+      opened: false,
+      score: 0,
+      handNoPickup: false,
+      handFailed: false
+    });
+  }
+  return list;
+}
+
+function initAiRoundData(starterIdx) {
+  const deck = makeDeck();
+  const handCard = deck.pop() || null;
+  const start = starterIdx % G.players.length;
+
+  G.players.forEach((p, idx) => {
+    const isStarter = idx === start;
+    p.hand = deck.splice(0, isStarter ? 15 : 14);
+    if (p.isMe) applyCurrentSortToHand(p.hand);
+    p.melds = [];
+    p.opened = false;
+    p.handNoPickup = false;
+    p.handFailed = false;
+  });
+
+  G.deck = deck;
+  G.handCard = handCard;
+  G.handCardTakenBy = null;
+  G.handCardPlacedOnDeck = false;
+  G.discardTakenMustOpen = false;
+  G.discard = [];
+  G.turnIndex = start;
+  G.drawn = true;
+  cardGroups.clear();
+  clearPendingJokerPlacement();
+  setActiveGroup(0);
+}
+
+function startAI() {
+  mode = 'ai';
+  cardGroups.clear();
+  clearPendingJokerPlacement();
+  setActiveGroup(0);
+  updateSortButtons();
+  $('minus100Box').classList.add('hidden');
+  $('rcPayoutSummary').classList.add('hidden');
+
+  G = {
+    aiCount: selectedAiCount,
+    loseThreshold: selectedAiThreshold,
+    players: buildAiPlayers(selectedAiCount),
+    deck: [],
+    handCard: null,
+    handCardTakenBy: null,
+    handCardPlacedOnDeck: false,
+    discardTakenMustOpen: false,
+    discard: [],
+    roundHistory: [],
+    lastRoundSummary: null,
+    roundNumber: 1,
+    turnIndex: 0,
+    drawn: true,
+    timeLeft: TURN_SECONDS
+  };
+
+  initAiRoundData(0);
+  $('gameTitle').textContent = `Remi — ${selectedAiCount} AI (prag ${selectedAiThreshold})`;
+  show('game');
+  setStatus('Tvoj potez (15 karata, 30s): položi kombinacije, HAND bez podizanja ili odbaci 1 kartu.');
+  renderAI();
+  startAiTurnCountdown();
+}
+
+function startNextAiRound(starterIdx) {
+  $('minus100Box').classList.add('hidden');
+  $('rcPayoutSummary').classList.add('hidden');
+  G.roundNumber += 1;
+  initAiRoundData(starterIdx);
+
+  const cur = G.players[G.turnIndex];
+  if (cur && !cur.isAI) {
+    setStatus(`Runda #${G.roundNumber}: Tvoj potez (15 karata).`);
+    renderAI();
+    startAiTurnCountdown();
+  } else {
+    setStatus(`Runda #${G.roundNumber}: ${cur.name} započinje rundu...`);
+    renderAI();
+    startAiTurnCountdown();
+    scheduleAiTurnIfNeeded();
+  }
+}
+
+function settleAiRound(winnerId, modeType) {
+  clearAiTimer();
+  clearPendingJokerPlacement();
+  updateTimerBadge(null, false);
+  const isHandWin = modeType === 'hand_out';
+  const deltas = {};
+  const items = [];
+
+  for (const p of G.players) {
+    const remPts = handRemainingPoints(p.hand);
+    let delta = 0;
+    let note = '';
+
+    if (p.id === winnerId) {
+      delta = isHandWin ? -120 : -40;
+      note = isHandWin ? 'HAND izlaz (-120)' : 'Klasični izlaz (-40)';
+    } else if (p.handFailed) {
+      delta = 120;
+      note = 'Fulan HAND (+120)';
+    } else if (!p.opened) {
+      delta = isHandWin ? 200 : 100;
+      note = isHandWin ? 'Zatvoren HAND (+200)' : 'Zatvoren (+100)';
+    } else {
+      delta = isHandWin ? remPts * 2 : remPts;
+      note = isHandWin ? `Karte x2 HAND (+${delta})` : `Karte u ruci (+${delta})`;
+    }
+
+    p.score += delta;
+    deltas[p.id] = delta;
+    items.push({
+      id: p.id,
+      label: `${p.avatar} ${p.name}`,
+      delta,
+      total: p.score,
+      note
+    });
+  }
+
+  const winnerObj = G.players.find(p => p.id === winnerId);
+  G.lastRoundSummary = {
+    roundNumber: G.roundNumber,
+    winnerLabel: winnerObj ? `${winnerObj.avatar} ${winnerObj.name}` : winnerId,
+    items
+  };
+  G.roundHistory.push({
+    roundNumber: G.roundNumber,
+    deltas,
+    totals: Object.fromEntries(G.players.map(p => [p.id, p.score]))
+  });
+  renderAI();
+
+  const reached = G.players.some(p => p.score <= G.loseThreshold);
+  if (reached) {
+    const me = G.players[0];
+    const sorted = [...G.players].sort((a, b) => a.score - b.score);
+    const myPlaceIdx = sorted.findIndex(p => p.id === me.id);
+    const earnedRc = getPlacementReward(G.loseThreshold, myPlaceIdx >= 0 ? myPlaceIdx : sorted.length - 1);
+    const wonMatch = sorted[0].id === me.id;
+
+    socket.emit('syncAiMatchResult', {
+      earnedRc,
+      won: wonMatch,
+      finalScore: me.score
+    });
+
+    const standingLine = sorted
+      .map((p, i) => `${i + 1}. ${p.avatar} ${p.name} (${p.score} bod.) — +${getPlacementReward(G.loseThreshold, i)} RC`)
+      .join(' · ');
+
+    $('rcPayoutSummary').textContent = `🪙 Osvojio/la si +${earnedRc} RC (${myPlaceIdx + 1}. mjesto) · Plasman: ${standingLine}`;
+    $('rcPayoutSummary').classList.remove('hidden');
+
+    if (wonMatch) {
+      showEndEffect('win', `POBJEDA! +${earnedRc} RC`);
+      $('minus100Title').textContent = `Dosegnut prag ${G.loseThreshold}! 1. mjesto (${me.score} bod.) — +${earnedRc} RC!`;
+    } else {
+      showEndEffect('lose', `${myPlaceIdx + 1}. MJESTO · +${earnedRc} RC`);
+      $('minus100Title').textContent = `Dosegnut prag ${G.loseThreshold}! Plasman: ${myPlaceIdx + 1}. mjesto (${me.score} bod.) — +${earnedRc} RC.`;
+    }
+    G.turnIndex = 'ended';
+    $('minus100Box').classList.remove('hidden');
+    renderAI();
+    return;
+  }
+
+  const nextStarter = (G.turnIndex + 1) % G.players.length;
+  setStatus(`Kraj runde #${G.roundNumber}. Sljedeća runda...`);
+  setTimeout(() => startNextAiRound(nextStarter), 1500);
+}
+
+function renderAI() {
+  if (!G) return;
+
+  const me = G.players[0];
+  const opponents = G.players.slice(1);
+
+  renderLastRoundBanner(G.lastRoundSummary);
+  $('roundsTableWrap').innerHTML = renderRoundsTableHtml(
+    G.players,
+    G.roundHistory,
+    Object.fromEntries(G.players.map(p => [p.id, p.score])),
+    G.loseThreshold
+  );
+
+  $('hand').innerHTML = '';
+  me.hand.forEach(c => {
+    const grp = cardGroups.get(c.id);
+    const el = document.createElement('button');
+    el.className = 'pcard' + (isRed(c) ? ' red' : '') + (grp !== undefined ? ` sel-${grp}` : '');
+    el.innerHTML = label(c) + (grp !== undefined ? `<span class="gbadge gbadge-${grp}">${grp + 1}</span>` : '');
+    el.onclick = () => toggleCardGroup(c.id);
+    attachHandDragAndDrop(el, c.id, () => (G && G.players && G.players[0]) ? G.players[0].hand : [], renderAI);
+    $('hand').appendChild(el);
+  });
+
+  const mine = G.turnIndex === 0;
+  const canExtend = mine && G.drawn && me.opened;
+
+  function renderOppSeat(p) {
+    const isTurn = G.players[G.turnIndex] && G.players[G.turnIndex].id === p.id;
+    return `
+      <div class="seat-box ${isTurn ? 'active-turn' : ''}">
+        <div class="avatar-badge"><span class="avatar-icon">${p.avatar}</span> ${p.name} · ${p.hand.length} karata${p.opened ? ' · otvoren' : ''}${renderAvatarTimerHtml(isTurn)}</div>
+        <div class="seat-melds">${renderPlayerMeldsHtml(p.melds, canExtend)}</div>
+      </div>
+    `;
+  }
+
+  $('seatTop').innerHTML = '';
+  $('seatLeft').innerHTML = '';
+  $('seatRight').innerHTML = '';
+
+  if (opponents.length === 1) {
+    $('seatTop').innerHTML = renderOppSeat(opponents[0]);
+  } else if (opponents.length === 2) {
+    $('seatLeft').innerHTML = renderOppSeat(opponents[0]);
+    $('seatRight').innerHTML = renderOppSeat(opponents[1]);
+  } else if (opponents.length >= 3) {
+    $('seatLeft').innerHTML = renderOppSeat(opponents[0]);
+    $('seatTop').innerHTML = renderOppSeat(opponents[1]);
+    $('seatRight').innerHTML = renderOppSeat(opponents[2]);
+  }
+
+  $('mySeatHeader').innerHTML = `
+    <div class="avatar-badge ${mine ? 'active-turn' : ''}"><span class="avatar-icon">${me.avatar}</span> ${me.name} · ${me.hand.length} karata${me.opened ? ' · otvoren' : ''}${me.handNoPickup ? ' · HAND' : ''}${renderAvatarTimerHtml(mine)}</div>
+  `;
+  $('myMeldsArea').innerHTML = renderPlayerMeldsHtml(me.melds, canExtend);
+
+  const onExtendAi = (meldId, cardId) => extendAiMeld(meldId, cardId);
+  ['seatTop', 'seatLeft', 'seatRight', 'myMeldsArea'].forEach(id => {
+    attachMeldDropAndClick($(id), canExtend, onExtendAi);
+  });
+
+  const dLen = G.discard.length;
+  const discardTop = dLen ? G.discard[dLen - 1] : null;
+  const discardPrev = dLen > 1 ? G.discard[dLen - 2] : null;
+
+  $('topCard').textContent = label(discardTop);
+  $('handCardInfo').textContent = label(G.handCard);
+  $('deckCount').textContent = G.deck.length;
+  $('openPts').textContent = me.melds.reduce((a, m) => a + (m.points || 0), 0);
+
+  const { canLay } = updateSelectionSummary(me.hand, me.opened, canExtend && cardGroups.size === 1);
+  const canDrawStock = mine && !G.drawn && G.deck.length > 0;
+  const canDrawHand = mine && !G.drawn && !!G.handCard;
+  const canPlaceOnHand = mine && G.drawn && !G.handCard && cardGroups.size === 1;
+  const canDropHand = mine && G.drawn && !G.handCard && cardGroups.size >= 1;
+  const canDrawDiscard = mine && !G.drawn && dLen > 0;
+  const canDropDiscard = mine && G.drawn;
+
+  renderTablePiles({
+    deckCount: G.deck.length,
+    handCard: G.handCard,
+    discardTop,
+    discardPrev,
+    discardCount: dLen,
+    canDrawStock,
+    canDrawHand,
+    canPlaceOnHand,
+    canDropHand,
+    canDrawDiscard,
+    canDropDiscard,
+    onDropDiscardCardId: cardId => performAiDiscard(cardId),
+    onDropHandCardId: cardId => performAiPlaceOnHandDeck(cardId)
+  });
+
+  $('stockBtn').disabled         = !canDrawStock;
+  $('handCardBtn').disabled      = !canDrawHand;
+  $('placeHandDeckBtn').disabled = !canPlaceOnHand;
+  $('discardBtn').disabled       = !canDrawDiscard;
+  $('meldBtn').disabled          = !mine || !G.drawn || !canLay;
+  $('handNoPickupBtn').disabled  = !mine || !G.drawn || cardGroups.size < 3;
+  $('throwBtn').disabled         = !mine || !G.drawn || cardGroups.size !== 1;
+}
+
+function performAiPlaceOnHandDeck(cardId) {
+  if (!G || G.turnIndex !== 0 || !G.drawn || G.handCard) return;
+  const me = G.players[0];
+  const idx = me.hand.findIndex(c => c.id === cardId);
+  if (idx < 0) return;
+
+  const [card] = me.hand.splice(idx, 1);
+  G.handCard = card;
+  if (G.handCardTakenBy === 'me') {
+    G.handCardPlacedOnDeck = true;
+  }
+  cardGroups.delete(cardId);
+  if (cardGroups.size === 0) setActiveGroup(0);
+
+  if (!me.hand.length) {
+    const winMode = (me.handNoPickup || (G.handCardTakenBy === 'me' && G.handCardPlacedOnDeck))
+      ? 'hand_out'
+      : 'normal_out';
+    return settleAiRound('me', winMode);
+  }
+
+  setStatus(`🃏 Karta ${label(card)} postavljena na HAND polje.`);
+  renderAI();
+}
+
+function placeSelectedOnHandDeck() {
+  if (mode === 'online') {
+    if (cardGroups.size !== 1) return;
+    const [cardId] = [...cardGroups.keys()];
+    socket.emit('placeOnHandDeck', cardId);
+    return;
+  }
+  if (mode !== 'ai' || !G || cardGroups.size !== 1) return;
+  const [cardId] = [...cardGroups.keys()];
+  performAiPlaceOnHandDeck(cardId);
+}
+
+function extendAiMeld(meldId, cardId, jokerChoice = null) {
+  if (!G || G.turnIndex !== 0 || !G.drawn || !G.players[0].opened) return;
+  const me = G.players[0];
+  const cIdx = me.hand.findIndex(c => c.id === cardId);
+  if (cIdx < 0) return;
+
+  let meld = null;
+  for (const p of G.players) {
+    const found = p.melds.find(m => m.id === meldId);
+    if (found) { meld = found; break; }
+  }
+  if (!meld) return;
+
+  const cardToAdd = me.hand[cIdx];
+
+  const jokRes = tryReplaceJokerInMeld(meld.cards, cardToAdd);
+  if (jokRes && jokRes.ok) {
+    clearPendingJokerPlacement();
+    me.hand.splice(cIdx, 1);
+    me.hand.push(jokRes.reclaimedJoker);
+    meld.cards = jokRes.orderedCards;
+    meld.points = jokRes.points;
+    G.discardTakenMustOpen = false;
+    cardGroups.clear();
+    setActiveGroup(0);
+    setStatus('🃏 Zamijenio/la si džokera — džoker je vraćen u tvoju ruku!');
+    renderAI();
+    return;
+  }
+
+  const rawMeldCards = meld.cards.map(c =>
+    c.isJokerSubstitute ? { id: c.id, suit: 'JOKER', rank: 'JOKER' } : c
+  );
+  const candidateCards = [...rawMeldCards, cardToAdd];
+
+  if (cardToAdd.suit === 'JOKER' && !jokerChoice) {
+    const probe = evaluateMeldWithChoice(candidateCards, null);
+    if (probe && probe.valid && Array.isArray(probe.options) && probe.options.length > 1) {
+      showJokerChoiceBar(meldId, cardId, probe.options);
+      return;
+    }
+  }
+
+  const ev = evaluateMeldWithChoice(candidateCards, jokerChoice);
+  if (!ev || !ev.valid) {
+    return setStatus('⚠️ Ta karta se ne uklapa u kombinaciju (u terci se džoker uzima tek kad su sva 4 znaka).');
+  }
+
+  clearPendingJokerPlacement();
+  me.hand.splice(cIdx, 1);
+  meld.cards = ev.orderedCards;
+  meld.points = ev.points;
+  G.discardTakenMustOpen = false;
+  cardGroups.clear();
+  setActiveGroup(0);
+
+  if (!me.hand.length) {
+    const winMode = (me.handNoPickup || (G.handCardTakenBy === 'me' && G.handCardPlacedOnDeck))
+      ? 'hand_out'
+      : 'normal_out';
+    return settleAiRound('me', winMode);
+  }
+
+  setStatus('✅ Karta dodana u kombinaciju.');
+  renderAI();
+}
+
+function draw(src) {
+  if (mode === 'online') {
+    socket.emit('drawOnlineCard', src);
+    return;
+  }
+  if (!G || G.turnIndex !== 0 || G.drawn) return;
+  const me = G.players[0];
+
+  if (src === 'hand') {
+    if (!G.handCard) return;
+    const hCard = G.handCard;
+    G.handCard = null;
+    G.handCardTakenBy = 'me';
+    G.handCardPlacedOnDeck = false;
+    me.hand.push(hCard);
+    G.drawn = true;
+    setStatus('🃏 Uzeo/la si HAND kartu! Prvo postavi kartu na HAND polje i otvori ostale karte redom.');
+    renderAI();
+    return;
+  }
+
+  const card = src === 'stock' ? G.deck.pop() : G.discard.pop();
+  if (!card) return;
+  if (src === 'discard') {
+    G.discardTakenMustOpen = true;
+  }
+  me.hand.push(card);
+  G.drawn = true;
+  setStatus(
+    src === 'discard'
+      ? 'Uzeo/la si odbačenu kartu — ako se ne otvaraš, moraš odbaciti tu uzetu kartu.'
+      : 'Izvukao/la si kartu — označi kombinacije i položi ih ili odbaci 1 kartu.'
+  );
+  renderAI();
+}
+
+function layMelds(asHandNoPickup = false) {
+  if (mode === 'online') {
+    const groups = getGroupedCards(onlineHand).map(g => g.map(c => c.id));
+    if (!groups.length) return;
+    socket.emit('layOnlineMelds', { groups, asHandNoPickup });
+    return;
+  }
+  if (mode !== 'ai' || !G) return;
+  const me = G.players[0];
+
+  const groups = getGroupedCards(me.hand);
+  if (!groups.length) return;
+
+  let totalPts = 0;
+  const evaluated = [];
+  for (const grp of groups) {
+    const ev = evaluateMeld(grp);
+    if (!ev || !ev.valid) {
+      if (G.handCardTakenBy === 'me' || asHandNoPickup) {
+        me.handFailed = true;
+        me.handNoPickup = false;
+        G.handCardTakenBy = null;
+        G.handCardPlacedOnDeck = false;
+        cardGroups.clear();
+        setActiveGroup(0);
+        renderAI();
+        return setStatus('⚠️ HAND fulan — karte ostaju u ruci, penal bodovi idu na kraju runde.');
+      }
+      return setStatus('⚠️ Jedna od označenih grupa nije valjana terca ili niz.');
+    }
+    totalPts += ev.points;
+    evaluated.push({
+      id: `ai-m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      ownerId: 'me',
+      ownerName: me.name,
+      cards: ev.orderedCards,
+      points: ev.points
+    });
+  }
+
+  if (!me.opened && totalPts < 51) {
+    if (G.handCardTakenBy === 'me' || asHandNoPickup) {
+      me.handFailed = true;
+      me.handNoPickup = false;
+      G.handCardTakenBy = null;
+      G.handCardPlacedOnDeck = false;
+      cardGroups.clear();
+      setActiveGroup(0);
+      renderAI();
+      return setStatus(`⚠️ HAND fulan (${totalPts} bod. < 51) — karte ostaju u ruci, penal bodovi idu na kraju runde.`);
+    }
+    return setStatus(`⚠️ Za otvaranje trebaš ukupno barem 51 bod (trenutno: ${totalPts}).`);
+  }
+
+  const usedIds = new Set(groups.flat().map(c => c.id));
+  me.hand = me.hand.filter(c => !usedIds.has(c.id));
+  for (const item of evaluated) me.melds.push(item);
+  me.opened = true;
+  if (asHandNoPickup) {
+    me.handNoPickup = true;
+  }
+  G.discardTakenMustOpen = false;
+  cardGroups.clear();
+  setActiveGroup(0);
+
+  if (!me.hand.length) {
+    const isHandWin =
+      asHandNoPickup ||
+      me.handNoPickup ||
+      (G.handCardTakenBy === 'me' && G.handCardPlacedOnDeck);
+    return settleAiRound('me', isHandWin ? 'hand_out' : 'normal_out');
+  }
+
+  setStatus(
+    asHandNoPickup
+      ? `🃏 Položeno ${totalPts} bod. u HAND modu — odbaci preostalu kartu za HAND izlaz (-120).`
+      : `✅ Položeno ukupno ${totalPts} bod.! Sada odbaci jednu kartu.`
+  );
+  renderAI();
+}
+
+function performAiDiscard(cardId) {
+  if (!G || G.turnIndex !== 0 || !G.drawn) return;
+  clearPendingJokerPlacement();
+  const me = G.players[0];
+  const idx = me.hand.findIndex(c => c.id === cardId);
+  if (idx < 0) return;
+
+  if (G.handCardTakenBy === 'me') {
+    if (!G.handCardPlacedOnDeck && !G.handCard) {
+      const [card] = me.hand.splice(idx, 1);
+      G.handCard = card;
+      G.handCardPlacedOnDeck = true;
+      cardGroups.clear();
+      setActiveGroup(0);
+      if (!me.hand.length) return settleAiRound('me', 'hand_out');
+      setStatus(`🃏 Karta ${label(card)} stavljena na HAND polje — sada položi ostale karte.`);
+      renderAI();
+      return;
+    }
+
+    me.handFailed = true;
+    G.handCardTakenBy = null;
+    G.handCardPlacedOnDeck = false;
+    G.discard.push(me.hand.splice(idx, 1)[0]);
+    cardGroups.clear();
+    setActiveGroup(0);
+    G.drawn = false;
+
+    if (!me.hand.length) {
+      return settleAiRound('me', me.handNoPickup ? 'hand_out' : 'normal_out');
+    }
+
+    G.turnIndex = (G.turnIndex + 1) % G.players.length;
+    setStatus('⚠️ HAND nije dovršen — penal bodovi se obračunavaju na kraju runde.');
+    renderAI();
+    startAiTurnCountdown();
+    scheduleAiTurnIfNeeded();
+    return;
+  }
+
+  if (G.discardTakenMustOpen) {
+    const pickedCard = me.hand[me.hand.length - 1];
+    if (pickedCard && pickedCard.id !== cardId) {
+      return setStatus('⚠️ Uzeo/la si odbačenu kartu — ako se ne otvaraš, moraš odbaciti tu uzetu kartu.');
+    }
+    G.discardTakenMustOpen = false;
+  }
+
+  G.discard.push(me.hand.splice(idx, 1)[0]);
+  cardGroups.clear();
+  setActiveGroup(0);
+  G.drawn = false;
+
+  if (!me.hand.length) {
+    return settleAiRound('me', me.handNoPickup ? 'hand_out' : 'normal_out');
+  }
+
+  G.turnIndex = (G.turnIndex + 1) % G.players.length;
+  setStatus('AI protivnici su na redu...');
+  renderAI();
+  startAiTurnCountdown();
+  scheduleAiTurnIfNeeded();
+}
+
+function discardSelected() {
+  if (mode === 'online') {
+    if (cardGroups.size !== 1) return;
+    const [cardId] = [...cardGroups.keys()];
+    clearPendingJokerPlacement();
+    socket.emit('discardOnlineCard', cardId);
+    return;
+  }
+  if (mode !== 'ai' || !G || G.turnIndex !== 0 || !G.drawn || cardGroups.size !== 1) return;
+  const [cardId] = [...cardGroups.keys()];
+  performAiDiscard(cardId);
+}
+
+function findAiMelds(hand) {
+  const usedIds = new Set();
+  const foundGroups = [];
+
+  function takeGroup(cards) {
+    if (!Array.isArray(cards) || cards.length < 3) return;
+    if (cards.some(c => usedIds.has(c.id))) return;
+    const ev = evaluateMeld(cards);
+    if (!ev || !ev.valid) return;
+    cards.forEach(c => usedIds.add(c.id));
+    foundGroups.push({ rawCards: cards, evalRes: ev });
+  }
+
+  for (const r of RANKS) {
+    const g = hand.filter(c => c.suit !== 'JOKER' && c.rank === r && !usedIds.has(c.id));
+    if (g.length >= 3) {
+      takeGroup(g.slice(0, Math.min(4, g.length)));
+    }
+  }
+
+  for (const s of SUITS) {
+    const same = hand
+      .filter(c => c.suit !== 'JOKER' && c.suit === s && !usedIds.has(c.id))
+      .sort((a, b) => rankToSeqVal(a.rank) - rankToSeqVal(b.rank));
+
+    let run = [];
+    for (const c of same) {
+      if (!run.length) {
+        run.push(c);
+      } else {
+        const prevVal = rankToSeqVal(run[run.length - 1].rank);
+        const curVal = rankToSeqVal(c.rank);
+        if (curVal === prevVal + 1) {
+          run.push(c);
+        } else if (curVal > prevVal + 1) {
+          if (run.length >= 3) takeGroup(run);
+          run = [c];
+        }
+      }
+    }
+    if (run.length >= 3) takeGroup(run);
+  }
+
+  const jokers = hand.filter(c => c.suit === 'JOKER' && !usedIds.has(c.id));
+  if (jokers.length > 0 && foundGroups.reduce((s, g) => s + g.evalRes.points, 0) < 51) {
+    for (const r of RANKS) {
+      const pair = hand.filter(c => c.suit !== 'JOKER' && c.rank === r && !usedIds.has(c.id));
+      if (pair.length === 2 && jokers.length > 0) {
+        const j = jokers.shift();
+        takeGroup([pair[0], pair[1], j]);
+      }
+    }
+  }
+
+  return foundGroups;
+}
+
+function tryAiLayoffCards(bot) {
+  if (!bot.opened || !Array.isArray(G.players)) return;
+  const allMelds = G.players.flatMap(p => p.melds || []);
+
+  let addedAny = true;
+  while (addedAny) {
+    addedAny = false;
+    for (let i = bot.hand.length - 1; i >= 0; i--) {
+      const card = bot.hand[i];
+      if (!card) continue;
+
+      for (const meld of allMelds) {
+        const jokRes = tryReplaceJokerInMeld(meld.cards, card);
+        if (jokRes && jokRes.ok) {
+          bot.hand.splice(i, 1);
+          bot.hand.push(jokRes.reclaimedJoker);
+          meld.cards = jokRes.orderedCards;
+          meld.points = jokRes.points;
+          addedAny = true;
+          break;
+        }
+
+        const ev = evaluateMeld([...meld.cards, card]);
+        if (ev && ev.valid) {
+          bot.hand.splice(i, 1);
+          meld.cards = ev.orderedCards;
+          meld.points = ev.points;
+          addedAny = true;
+          break;
+        }
+      }
+      if (addedAny) break;
+    }
+  }
+}
+
+function aiTurn() {
+  if (!G || mode !== 'ai' || G.turnIndex === 'ended') return;
+  const bot = G.players[G.turnIndex];
+  if (!bot || !bot.isAI) return;
+
+  const card = G.deck.pop() || G.discard.pop();
+  if (card) bot.hand.push(card);
+
+  const candidateGroups = findAiMelds(bot.hand);
+  if (candidateGroups.length > 0) {
+    const totalPts = candidateGroups.reduce((sum, g) => sum + g.evalRes.points, 0);
+    if (bot.opened || totalPts >= 51) {
+      const ids = new Set(candidateGroups.flatMap(g => g.rawCards.map(c => c.id)));
+      bot.hand = bot.hand.filter(c => !ids.has(c.id));
+      for (const grp of candidateGroups) {
+        bot.melds.push({
+          id: `${bot.id}-m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          ownerId: bot.id,
+          ownerName: bot.name,
+          cards: grp.evalRes.orderedCards,
+          points: grp.evalRes.points
+        });
+      }
+      bot.opened = true;
+    }
+  }
+
+  tryAiLayoffCards(bot);
+
+  if (!bot.hand.length) {
+    return settleAiRound(bot.id, bot.handNoPickup ? 'hand_out' : 'normal_out');
+  }
+
+  G.discard.push(bot.hand.pop());
+  G.turnIndex = (G.turnIndex + 1) % G.players.length;
+  G.drawn = false;
+
+  const nextP = G.players[G.turnIndex];
+  if (nextP && !nextP.isAI) {
+    setStatus('Tvoj potez: izvuci kartu (30s).');
+  } else if (nextP) {
+    setStatus(`${nextP.name} razmišlja...`);
+  }
+  renderAI();
+  startAiTurnCountdown();
+  scheduleAiTurnIfNeeded();
+}
+
+/* ======================================================================
+   MOD 2 — ONLINE IGRA + RC SUSTAV
+   ====================================================================== */
+let onlineHand = [];
+let onlineState = null;
+
+function openRoomPanel(code) {
+  $('choice').classList.add('hidden');
+  $('roomPanel').classList.remove('hidden');
+  $('roomCodeDisplay').textContent = code;
+  $('roomStatus').textContent = 'U sobi...';
+}
+
+function createRoom() {
+  socket.emit('createRoom', { loseThreshold: selectedOnlineThreshold });
+}
+
+function joinRoom() {
+  const code = $('codeInput').value.trim().toUpperCase();
+  if (!code) return alert('Upiši kod sobe.');
+  socket.emit('joinRoom', code);
+}
+
+function toggleReady() {
+  socket.emit('toggleReady');
+}
+
+function startGame() {
+  socket.emit('startOnlineGame');
+}
+
+async function copyCode() {
+  const code = $('roomCodeDisplay').textContent;
+  try {
+    await navigator.clipboard.writeText(code);
+    $('roomStatus').textContent = 'Kod je kopiran!';
+  } catch {
+    $('roomStatus').textContent = 'Kod sobe: ' + code;
+  }
+}
+
+socket.on('walletUpdate', payload => {
+  if (!payload) return;
+  if (typeof payload.rc === 'number') myRcBalance = payload.rc;
+  if (typeof payload.wins === 'number') myWins = payload.wins;
+  if (typeof payload.gamesPlayed === 'number') myGamesPlayed = payload.gamesPlayed;
+  if (typeof payload.roomCostRc === 'number') roomCreateCostRc = payload.roomCostRc;
+  isAuthenticated = !!payload.isAuthenticated;
+  currentUsername = payload.username || null;
+  if (payload.nickname) {
+    localIdentity.nickname = payload.nickname;
+    if (!isAuthenticated) {
+      localStorage.setItem(STORAGE_NICK_KEY, payload.nickname);
+    }
+  }
+  updateWalletUi();
+});
+
+socket.on('presetRoomsList', list => {
+  presetRooms = Array.isArray(list) ? list : [];
+  renderPresetRooms();
+});
+
+socket.on('roomCreated', code => openRoomPanel(code));
+socket.on('roomJoined', code => openRoomPanel(code));
+
+socket.on('roomLobbyState', lobby => {
+  const amIHost = lobby.hostId === socket.id;
+  const me = lobby.players.find(p => p.id === socket.id);
+
+  $('lobbyPlayersList').innerHTML = lobby.players.map(p => {
+    const badge = p.isHost
+      ? '<span class="badge-ready">DOMAĆIN</span>'
+      : (p.ready
+          ? '<span class="badge-ready">SPREMAN ✅</span>'
+          : '<span class="badge-wait">ČEKA SE</span>');
+    return `
+      <div class="lobby-row">
+        <div><span class="avatar-icon">${p.avatar}</span> <strong>${p.name}</strong> ${p.id === socket.id ? '(Ti)' : ''} · Bodovi: <strong>${p.score || 0}</strong></div>
+        ${badge}
+      </div>
+    `;
+  }).join('');
+
+  $('readyBtn').classList.toggle('hidden', amIHost);
+  $('startBtn').classList.toggle('hidden', !amIHost);
+
+  if (!amIHost && me) {
+    $('readyBtn').textContent = me.ready ? 'SPREMAN ✅ (Odustani)' : 'SPREMAN (READY)';
+    $('roomStatus').textContent = me.ready
+      ? `Označeno kao spremno (prag ${lobby.loseThreshold || -100}) — čeka se domaćin.`
+      : `Klikni SPREMAN (prag ${lobby.loseThreshold || -100}).`;
+  } else {
+    $('startBtn').disabled = !lobby.allReady;
+    $('roomStatus').textContent = lobby.players.length < 2
+      ? `Prag bodova: ${lobby.loseThreshold || -100} · Potrebno je najmanje 2 igrača.`
+      : (lobby.allReady
+          ? `Prag bodova: ${lobby.loseThreshold || -100} · Svi igrači su spremni — možeš pokrenuti igru!`
+          : `Prag bodova: ${lobby.loseThreshold || -100} · Čeka se da svi ostali igrači kliknu SPREMAN...`);
+  }
+});
+
+socket.on('roomError', message => alert(message));
+socket.on('onlineGameError', message => setStatus('⚠️ ' + message));
+
+socket.on('onlineTimerTick', ({ timeLeft }) => {
+  if (mode === 'online') {
+    updateTimerBadge(timeLeft, true);
+  }
+});
+
+socket.on('onlineHand', hand => {
+  const existingIds = new Set(onlineHand.map(c => c.id));
+  const incomingIds = new Set(hand.map(c => c.id));
+  const kept = onlineHand.filter(c => incomingIds.has(c.id));
+  const newlyAdded = hand.filter(c => !existingIds.has(c.id));
+  onlineHand = [...kept, ...newlyAdded];
+
+  for (const id of [...cardGroups.keys()]) {
+    if (!incomingIds.has(id)) cardGroups.delete(id);
+  }
+  renderOnline();
+});
+
+socket.on('onlineGameStarted', info => {
+  mode = 'online';
+  cardGroups.clear();
+  clearPendingJokerPlacement();
+  setActiveGroup(0);
+  updateSortButtons();
+  $('minus100Box').classList.add('hidden');
+  $('rcPayoutSummary').classList.add('hidden');
+  $('gameTitle').textContent = `Remi — online (prag ${info.loseThreshold || -100})`;
+  show('game');
+  setStatus('Igra je započela!');
+  renderOnline();
+});
+
+socket.on('onlineReturnedToMenu', () => {
+  $('minus100Box').classList.add('hidden');
+  $('rcPayoutSummary').classList.add('hidden');
+  socket.emit('requestLobbyData');
+  show('lobby');
+});
+
+socket.on('onlineRoundEnded', info => {
+  clearPendingJokerPlacement();
+  if (info.roundSummary) {
+    renderLastRoundBanner(info.roundSummary);
+  }
+  const myDelta = (info.roundDeltas && info.roundDeltas[socket.id]) ?? 0;
+  setStatus(`Kraj runde #${info.roundNumber} · Tvoj rezultat runde: ${myDelta > 0 ? '+' : ''}${myDelta} bod. · Nova runda #${(info.roundNumber || 1) + 1}...`);
+});
+
+socket.on('onlineMatchEnded', info => {
+  clearPendingJokerPlacement();
+  updateTimerBadge(null, false);
+  if (info.roundSummary) {
+    renderLastRoundBanner(info.roundSummary);
+  }
+  const myEarnedRc = (info.rcRewards && info.rcRewards[socket.id]) ?? 0;
+  const myStanding = Array.isArray(info.standings)
+    ? info.standings.find(s => s.id === socket.id)
+    : null;
+  const placeNum = myStanding ? myStanding.place : (info.winnerId === socket.id ? 1 : 2);
+  const myScore = (info.scores && info.scores[socket.id]) ?? 0;
+
+  if (Array.isArray(info.standings) && info.standings.length) {
+    const line = info.standings
+      .map(s => `${s.place}. ${s.avatar} ${s.name} (${s.score} bod.)${s.isAI ? '' : ` — +${s.rewardRc} RC`}`)
+      .join(' · ');
+    $('rcPayoutSummary').textContent = `🪙 Osvojio/la si +${myEarnedRc} RC (${placeNum}. mjesto) · Plasman: ${line}`;
+    $('rcPayoutSummary').classList.remove('hidden');
+  }
+
+  if (info.winnerId === socket.id) {
+    showEndEffect('win', `POBJEDA! +${myEarnedRc} RC`);
+  } else {
+    showEndEffect('lose', `${placeNum}. MJESTO · +${myEarnedRc} RC`);
+  }
+  $('minus100Title').textContent = `Dosegnut prag ${info.loseThreshold || -100}! Tvoj skor: ${myScore} bod. (+${myEarnedRc} RC).`;
+  $('minus100Box').classList.remove('hidden');
+});
+
+socket.on('onlineState', state => {
+  onlineState = state;
+  updateTimerBadge(state.timeLeft, !state.awaitingMatchDecision);
+
+  $('topCard').textContent = label(state.discardTop);
+  $('handCardInfo').textContent = label(state.handCard);
+  $('deckCount').textContent = state.remainingCards;
+
+  const myMelds = (state.melds || []).filter(m => m.ownerId === socket.id);
+  $('openPts').textContent = myMelds.reduce((sum, m) => sum + (m.points || 0), 0);
+
+  renderLastRoundBanner(state.lastRoundSummary);
+  $('minus100Box').classList.toggle('hidden', !state.awaitingMatchDecision);
+
+  const pInfo = state.playersInfo || [];
+  $('roundsTableWrap').innerHTML = renderRoundsTableHtml(
+    pInfo.map(p => ({ ...p, isMe: p.id === socket.id })),
+    state.roundHistory,
+    state.scores,
+    state.loseThreshold || -100
+  );
+
+  const myTurn = state.currentPlayerId === socket.id;
+  if (!myTurn || state.awaitingMatchDecision) {
+    clearPendingJokerPlacement();
+  }
+  if (state.awaitingMatchDecision) {
+    setStatus(`Dosegnut prag ${state.loseThreshold || -100} bodova — odaberite novi krug (od 0) ili glavni meni.`);
+  } else if (myTurn) {
+    if (!state.hasDrawn) {
+      setStatus('Tvoj potez (30s): izvuci kartu iz špila, uzmi HAND kartu ili uzmi odbačenu.');
+    } else if (state.handCardTakenBy === socket.id) {
+      setStatus('🃏 Uzeo/la si HAND kartu — prvo postavi kartu na HAND polje i otvori ostale karte redom.');
+    } else if (state.discardTakenMustOpenId === socket.id) {
+      setStatus('Uzeo/la si odbačenu kartu — ako se ne otvaraš, moraš odbaciti tu uzetu kartu.');
+    } else {
+      setStatus('Tvoj potez (30s): položi kombinacije, HAND bez podizanja, dodaj kartu / zamijeni džokera ili odbaci 1 kartu.');
+    }
+  } else {
+    setStatus('Čeka se potez drugog igrača...');
+  }
+
+  renderOnline();
+});
+
+function handleOnlineExtendMeld(meldId, cardId) {
+  const card = onlineHand.find(c => c.id === cardId);
+  const meld = onlineState && Array.isArray(onlineState.melds)
+    ? onlineState.melds.find(m => m.id === meldId)
+    : null;
+
+  if (card && card.suit === 'JOKER' && meld) {
+    const rawMeldCards = meld.cards.map(c =>
+      c.isJokerSubstitute ? { id: c.id, suit: 'JOKER', rank: 'JOKER' } : c
+    );
+    const probe = evaluateMeldWithChoice([...rawMeldCards, card], null);
+    if (probe && probe.valid && Array.isArray(probe.options) && probe.options.length > 1) {
+      showJokerChoiceBar(meldId, cardId, probe.options);
+      return;
+    }
+  }
+
+  clearPendingJokerPlacement();
+  socket.emit('addCardToMeld', { meldId, cardId });
+}
+
+function renderOnlineSeats(state, canExtend) {
+  const players = (state && state.playersInfo) || [];
+  const melds = (state && state.melds) || [];
+  const meIdx = players.findIndex(p => p.id === socket.id);
+  const orderedOthers = [];
+
+  if (players.length > 0) {
+    const start = meIdx >= 0 ? meIdx : 0;
+    for (let offset = 1; offset < players.length; offset++) {
+      orderedOthers.push(players[(start + offset) % players.length]);
+    }
+  }
+
+  function buildOpponentSeatHtml(p) {
+    const pMelds = melds.filter(m => m.ownerId === p.id);
+    const isTurn = state && state.currentPlayerId === p.id;
+    return `
+      <div class="seat-box ${isTurn ? 'active-turn' : ''}">
+        <div class="avatar-badge"><span class="avatar-icon">${p.avatar}</span> ${p.name} · ${p.count} karata${p.opened ? ' · otvoren' : ''}${renderAvatarTimerHtml(isTurn)}</div>
+        <div class="seat-melds">${renderPlayerMeldsHtml(pMelds, canExtend)}</div>
+      </div>
+    `;
+  }
+
+  $('seatTop').innerHTML = '';
+  $('seatLeft').innerHTML = '';
+  $('seatRight').innerHTML = '';
+
+  if (orderedOthers.length === 1) {
+    $('seatTop').innerHTML = buildOpponentSeatHtml(orderedOthers[0]);
+  } else if (orderedOthers.length === 2) {
+    $('seatLeft').innerHTML = buildOpponentSeatHtml(orderedOthers[0]);
+    $('seatRight').innerHTML = buildOpponentSeatHtml(orderedOthers[1]);
+  } else if (orderedOthers.length >= 3) {
+    $('seatLeft').innerHTML = buildOpponentSeatHtml(orderedOthers[0]);
+    $('seatTop').innerHTML = buildOpponentSeatHtml(orderedOthers[1]);
+    $('seatRight').innerHTML = buildOpponentSeatHtml(orderedOthers[2]);
+  }
+
+  const onExtend = (meldId, cardId) => {
+    handleOnlineExtendMeld(meldId, cardId);
+  };
+
+  ['seatTop', 'seatLeft', 'seatRight'].forEach(id => {
+    attachMeldDropAndClick($(id), canExtend, onExtend);
+  });
+
+  const me = players.find(p => p.id === socket.id);
+  const myTurn = !!(state && state.currentPlayerId === socket.id);
+  const myMelds = melds.filter(m => m.ownerId === socket.id);
+  const myHandNoPickup = !!(state && state.handNoPickupPlayers && state.handNoPickupPlayers[socket.id]);
+
+  $('mySeatHeader').innerHTML = me
+    ? `<div class="avatar-badge ${myTurn ? 'active-turn' : ''}"><span class="avatar-icon">${me.avatar}</span> ${me.name} (Ti) · ${onlineHand.length} karata${me.opened ? ' · otvoren' : ''}${myHandNoPickup ? ' · HAND' : ''}${renderAvatarTimerHtml(myTurn)}</div>`
+    : '';
+
+  $('myMeldsArea').innerHTML = renderPlayerMeldsHtml(myMelds, canExtend);
+  attachMeldDropAndClick($('myMeldsArea'), canExtend, onExtend);
+}
+
+function renderOnline() {
+  if (mode !== 'online') return;
+
+  $('hand').innerHTML = '';
+  onlineHand.forEach(card => {
+    const grp = cardGroups.get(card.id);
+    const el = document.createElement('button');
+    el.className = 'pcard' +
+      (isRed(card) ? ' red' : '') +
+      (grp !== undefined ? ` sel-${grp}` : '');
+    el.innerHTML = label(card) + (grp !== undefined ? `<span class="gbadge gbadge-${grp}">${grp + 1}</span>` : '');
+    el.onclick = () => toggleCardGroup(card.id);
+    attachHandDragAndDrop(el, card.id, () => onlineHand, renderOnline);
+    $('hand').appendChild(el);
+  });
+
+  const locked = !!(onlineState && onlineState.awaitingMatchDecision);
+  const isOpened = !!(onlineState && onlineState.opened && onlineState.opened[socket.id]);
+  const myTurn = !locked && !!(onlineState && onlineState.currentPlayerId === socket.id);
+  const drawn = !!(onlineState && onlineState.hasDrawn);
+  const canExtend = myTurn && drawn && isOpened;
+
+  renderOnlineSeats(onlineState, canExtend);
+
+  const { canLay } = updateSelectionSummary(onlineHand, isOpened, canExtend && cardGroups.size === 1);
+
+  const deckCount = onlineState ? onlineState.remainingCards : 0;
+  const handCard = onlineState ? (onlineState.handCard || null) : null;
+  const discardTop = onlineState ? onlineState.discardTop : null;
+  const discardPrev = onlineState ? onlineState.discardPrev : null;
+  const discardCount = onlineState ? (onlineState.discardCount || (discardTop ? 1 : 0)) : 0;
+
+  const canDrawStock = myTurn && !drawn;
+  const canDrawHand = myTurn && !drawn && !!handCard;
+  const canPlaceOnHand = myTurn && drawn && !handCard && cardGroups.size === 1;
+  const canDropHand = myTurn && drawn && !handCard && cardGroups.size >= 1;
+  const canDrawDiscard = myTurn && !drawn && !!discardTop;
+  const canDropDiscard = myTurn && drawn;
+
+  renderTablePiles({
+    deckCount,
+    handCard,
+    discardTop,
+    discardPrev,
+    discardCount,
+    canDrawStock,
+    canDrawHand,
+    canPlaceOnHand,
+    canDropHand,
+    canDrawDiscard,
+    canDropDiscard,
+    onDropDiscardCardId: cardId => socket.emit('discardOnlineCard', cardId),
+    onDropHandCardId: cardId => {
+      cardGroups.delete(cardId);
+      socket.emit('placeOnHandDeck', cardId);
+    }
+  });
+
+  $('stockBtn').disabled         = !canDrawStock;
+  $('handCardBtn').disabled      = !canDrawHand;
+  $('placeHandDeckBtn').disabled = !canPlaceOnHand;
+  $('discardBtn').disabled       = !canDrawDiscard;
+  $('meldBtn').disabled          = !myTurn || !drawn || !canLay;
+  $('handNoPickupBtn').disabled  = !myTurn || !drawn || cardGroups.size < 3;
+  $('throwBtn').disabled         = !myTurn || !drawn || cardGroups.size !== 1;
+}
+
+updateWalletUi();
+renderPresetRooms();
+resumeIdentityWithServer();
+</script>
+</body>
+</html>
