@@ -652,6 +652,46 @@ let currentTimerSeconds = null;
 let currentTimerActive = false;
 let pendingJokerPlacement = null;
 
+const DISCONNECT_BANNER_ID = 'remiDisconnectGraceBanner';
+
+function ensureDisconnectGraceBanner() {
+  let banner = document.getElementById(DISCONNECT_BANNER_ID);
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = DISCONNECT_BANNER_ID;
+    banner.style.cssText =
+      'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;padding:12px 18px;border-radius:10px;background:#18181b;color:#fafafa;border:1px solid #f59e0b;box-shadow:0 10px 25px rgba(0,0,0,0.45);font-family:system-ui,sans-serif;font-size:14px;font-weight:600;display:none';
+    document.body.appendChild(banner);
+  }
+  return banner;
+}
+
+function hideDisconnectGraceBanner() {
+  const banner = document.getElementById(DISCONNECT_BANNER_ID);
+  if (banner) banner.style.display = 'none';
+}
+
+socket.on('onlineDisconnectGrace', (data = {}) => {
+  updateTimerBadge(null, false);
+  const banner = ensureDisconnectGraceBanner();
+  const sec = typeof data.secondsLeft === 'number' ? data.secondsLeft : 45;
+  banner.style.borderColor = '#f59e0b';
+  banner.textContent = `Protivnik se odspojio — čeka se povratak (${sec}s)...`;
+  banner.style.display = 'block';
+  if (mode === 'online') {
+    setStatus(`⏸ Partija je pauzirana — čeka se povratak protivnika (${sec}s)...`);
+  }
+});
+
+socket.on('onlineReconnectSuccess', () => {
+  hideDisconnectGraceBanner();
+  if (mode === 'online') {
+    setStatus('▶ Igrač se vratio — partija se nastavlja.');
+  }
+});
+
+socket.on('onlineReturnedToMenu', hideDisconnectGraceBanner);
+
 function openAuthModal(tab = 'login') {
   switchAuthTab(tab);
   if ($('authMsg')) {
@@ -743,47 +783,6 @@ document.addEventListener('click', e => {
   if (backdrop && !backdrop.classList.contains('hidden') && e.target === backdrop) {
     closeAuthModal();
   }
-  const DISCONNECT_BANNER_ID = "remiDisconnectGraceBanner";
-
-function ensureDisconnectGraceBanner() {
-  let banner = document.getElementById(DISCONNECT_BANNER_ID);
-  if (!banner) {
-    banner = document.createElement("div");
-    banner.id = DISCONNECT_BANNER_ID;
-    banner.style.cssText =
-      "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;padding:12px 18px;border-radius:10px;background:#18181b;color:#fafafa;border:1px solid #f59e0b;box-shadow:0 10px 25px rgba(0,0,0,0.45);font-family:system-ui,sans-serif;font-size:14px;font-weight:600;display:none";
-    document.body.appendChild(banner);
-  }
-  return banner;
-}
-
-function hideDisconnectGraceBanner() {
-  const banner = document.getElementById(DISCONNECT_BANNER_ID);
-  if (banner) banner.style.display = "none";
-}
-
-socket.on("onlineDisconnectGrace", (data = {}) => {
-  const banner = ensureDisconnectGraceBanner();
-  const sec = typeof data.secondsLeft === "number" ? data.secondsLeft : 45;
-  banner.style.borderColor = "#f59e0b";
-  banner.textContent = `Protivnik se odspojio — čeka se povratak (${sec}s)...`;
-  banner.style.display = "block";
-});
-
-socket.on("onlineReconnectSuccess", () => hideDisconnectGraceBanner());
-
-socket.on("onlineMatchEnded", (data = {}) => {
-  hideDisconnectGraceBanner();
-  if (data.reason === "disconnect_forfeit") {
-    const banner = ensureDisconnectGraceBanner();
-    banner.style.borderColor = "#22c55e";
-    banner.textContent = `Pobjeda predajom! Pobjednik: ${data.winnerName || "ti"}.`;
-    banner.style.display = "block";
-    setTimeout(hideDisconnectGraceBanner, 5000);
-  }
-});
-
-socket.on("onlineReturnedToMenu", hideDisconnectGraceBanner);
 });
 
 function confirmJokerChoice(optIdx) {
@@ -2698,7 +2697,7 @@ socket.on('roomError', message => alert(message));
 socket.on('onlineGameError', message => setStatus('⚠️ ' + message));
 
 socket.on('onlineTimerTick', ({ timeLeft }) => {
-  if (mode === 'online') {
+  if (mode === 'online' && (!onlineState || !onlineState.pausedByDisconnect)) {
     updateTimerBadge(timeLeft, true);
   }
 });
@@ -2718,6 +2717,7 @@ socket.on('onlineHand', hand => {
 
 socket.on('onlineGameStarted', info => {
   mode = 'online';
+  hideDisconnectGraceBanner();
   cardGroups.clear();
   clearPendingJokerPlacement();
   setActiveGroup(0);
@@ -2747,6 +2747,7 @@ socket.on('onlineRoundEnded', info => {
 });
 
 socket.on('onlineMatchEnded', info => {
+  hideDisconnectGraceBanner();
   clearPendingJokerPlacement();
   updateTimerBadge(null, false);
   if (info.roundSummary) {
@@ -2767,6 +2768,14 @@ socket.on('onlineMatchEnded', info => {
     $('rcPayoutSummary').classList.remove('hidden');
   }
 
+  if (info.reason === 'disconnect_forfeit') {
+    const banner = ensureDisconnectGraceBanner();
+    banner.style.borderColor = '#22c55e';
+    banner.textContent = `Pobjeda predajom! Pobjednik: ${info.winnerName || 'ti'}.`;
+    banner.style.display = 'block';
+    setTimeout(hideDisconnectGraceBanner, 5000);
+  }
+
   if (info.winnerId === socket.id) {
     showEndEffect('win', `POBJEDA! +${myEarnedRc} RC`);
   } else {
@@ -2778,7 +2787,11 @@ socket.on('onlineMatchEnded', info => {
 
 socket.on('onlineState', state => {
   onlineState = state;
-  updateTimerBadge(state.timeLeft, !state.awaitingMatchDecision);
+  const isPaused = !!state.pausedByDisconnect;
+  updateTimerBadge(state.timeLeft, !state.awaitingMatchDecision && !isPaused);
+  if (!isPaused) {
+    hideDisconnectGraceBanner();
+  }
 
   $('topCard').textContent = label(state.discardTop);
   $('handCardInfo').textContent = label(state.handCard);
@@ -2799,11 +2812,13 @@ socket.on('onlineState', state => {
   );
 
   const myTurn = state.currentPlayerId === socket.id;
-  if (!myTurn || state.awaitingMatchDecision) {
+  if (!myTurn || state.awaitingMatchDecision || isPaused) {
     clearPendingJokerPlacement();
   }
   if (state.awaitingMatchDecision) {
     setStatus(`Dosegnut prag ${state.loseThreshold || -100} bodova — odaberite novi krug (od 0) ili glavni meni.`);
+  } else if (isPaused) {
+    setStatus('⏸ Partija je pauzirana — čeka se povratak protivnika...');
   } else if (myTurn) {
     if (!state.hasDrawn) {
       setStatus('Tvoj potez (30s): izvuci kartu iz špila, uzmi HAND kartu ili uzmi odbačenu.');
@@ -2918,7 +2933,7 @@ function renderOnline() {
     $('hand').appendChild(el);
   });
 
-  const locked = !!(onlineState && onlineState.awaitingMatchDecision);
+  const locked = !!(onlineState && (onlineState.awaitingMatchDecision || onlineState.pausedByDisconnect));
   const isOpened = !!(onlineState && onlineState.opened && onlineState.opened[socket.id]);
   const myTurn = !locked && !!(onlineState && onlineState.currentPlayerId === socket.id);
   const drawn = !!(onlineState && onlineState.hasDrawn);
