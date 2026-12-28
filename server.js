@@ -863,6 +863,7 @@ function publishState(code, room) {
   const len = room.discardPile.length;
   const pInfo = getPlayersInfo(room);
   io.to(code).emit("onlineState", {
+    pausedByDisconnect: hasActiveDisconnectGrace(code),
     playerCount: room.players.length,
     isAiRoom: !!room.isAiRoom,
     loseThreshold: room.loseThreshold || -100,
