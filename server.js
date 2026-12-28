@@ -295,14 +295,6 @@ function hasActiveDisconnectGrace(code) {
   return Object.keys(disconnectGraceTimers).some((k) => k.startsWith(prefix));
 }
 
-function findSocketIdByPlayerId(playerId) {
-  if (!playerId) return null;
-  for (const [sid, prof] of Object.entries(socketProfiles)) {
-    if (prof && prof.playerId === playerId) return sid;
-  }
-  return null;
-}
-
 function remapPlayerIdInRoom(room, oldId, newId) {
   if (oldId === newId) return;
   room.players = room.players.map((id) => (id === oldId ? newId : id));
@@ -437,6 +429,7 @@ function tryReconnectPlayerToRoom(socket, playerId) {
         playerId: socket.id,
         reconnectedPlayerId: pid
       });
+      publishState(code, room);
       startTurnTimer(code, room);
       return true;
     }
@@ -1029,10 +1022,10 @@ function startTurnTimer(code, room) {
 
     clearTimers(room);
     const activeId = room.players[room.currentTurnIndex];
-if (!activeId || hasActiveDisconnectGrace(code)) {
-  clearTimers(room);
-  return;
-}
+    if (!activeId || hasActiveDisconnectGrace(code)) {
+      clearTimers(room);
+      return;
+    }
 
     if (!room.hasDrawn) {
       const drawnCard = drawFromStock(room) || room.discardPile.pop() || null;
@@ -2172,7 +2165,6 @@ io.on("connection", (socket) => {
       return;
     }
 
-    // Ako je partija u tijeku, daj igraču 45s za povratak umjesto trenutnog prekida
     if (room.gameStarted && !room.awaitingMatchDecision && room.players.includes(socket.id)) {
       if (room.turnTimer) {
         clearInterval(room.turnTimer);
@@ -2227,6 +2219,7 @@ io.on("connection", (socket) => {
           roomCode: code,
           playerId: socket.id
         };
+        publishState(code, room);
         return;
       }
     }
