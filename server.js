@@ -5,6 +5,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { Server } = require("socket.io");
 const { Pool } = require("pg");
+
 const USE_DB = Boolean(process.env.DATABASE_URL);
 const pool = USE_DB
   ? new Pool({
@@ -12,6 +13,7 @@ const pool = USE_DB
       ssl: { rejectUnauthorized: false }
     })
   : null;
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -28,7 +30,9 @@ app.use(express.static("public"));
 const DATA_FILE = path.join(__dirname, "rc-data.json");
 const DATA_TEMP_FILE = path.join(__dirname, "rc-data.json.tmp");
 const rooms = {};
-const socketProfiles = {}; // socketId -> { playerId, nickname, isAuthenticated }
+const socketProfiles = {}; // socketId -> { playerId, username, nickname, isAuthenticated }
+const disconnectGraceTimers = {}; // key: `${roomCode}:${playerId}` -> { timeout, interval, endsAt, roomCode, playerId }
+
 const SUITS = ["♠", "♥", "♦", "♣"];
 const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 const AVATARS = ["🦊", "🐺", "🦁", "🦉"];
@@ -37,6 +41,7 @@ const ALLOWED_THRESHOLDS = [-100, -200, -300, -400, -500];
 const ROOM_CREATE_COST_RC = 100;
 const STARTING_RC = 500;
 const TURN_SECONDS = 30;
+const DISCONNECT_GRACE_SECONDS = 45;
 
 function loadPersistentData() {
   try {
@@ -258,6 +263,173 @@ function emitWallet(socketId) {
     bestScore: acc.bestScore,
     roomCostRc: ROOM_CREATE_COST_RC
   });
+}
+
+function getGraceKey(code, playerId) {
+  return `${code}:${playerId}`;
+}
+
+function clearDisconnectGrace(code, playerId) {
+  const key = getGraceKey(code, playerId);
+  const entry = disconnectGraceTimers[key];
+  if (!entry) return;
+  if (entry.interval) clearInterval(entry.interval);
+  if (entry.timeout) clearTimeout(entry.timeout);
+  delete disconnectGraceTimers[key];
+}
+
+function clearRoomDisconnectGraces(code) {
+  const prefix = `${code}:`;
+  for (const key of Object.keys(disconnectGraceTimers)) {
+    if (key.startsWith(prefix)) {
+      const entry = disconnectGraceTimers[key];
+      if (entry.interval) clearInterval(entry.interval);
+      if (entry.timeout) clearTimeout(entry.timeout);
+      delete disconnectGraceTimers[key];
+    }
+  }
+}
+
+function hasActiveDisconnectGrace(code) {
+  const prefix = `${code}:`;
+  return Object.keys(disconnectGraceTimers).some((k) => k.startsWith(prefix));
+}
+
+function findSocketIdByPlayerId(playerId) {
+  if (!playerId) return null;
+  for (const [sid, prof] of Object.entries(socketProfiles)) {
+    if (prof && prof.playerId === playerId) return sid;
+  }
+  return null;
+}
+
+function remapPlayerIdInRoom(room, oldId, newId) {
+  if (oldId === newId) return;
+  room.players = room.players.map((id) => (id === oldId ? newId : id));
+  if (room.host === oldId) room.host = newId;
+  if (room.currentTurnIndex < 0) room.currentTurnIndex = 0;
+
+  if (Object.prototype.hasOwnProperty.call(room.hands, oldId)) {
+    room.hands[newId] = room.hands[oldId];
+    delete room.hands[oldId];
+  }
+  if (Object.prototype.hasOwnProperty.call(room.opened, oldId)) {
+    room.opened[newId] = room.opened[oldId];
+    delete room.opened[oldId];
+  }
+  if (Object.prototype.hasOwnProperty.call(room.ready, oldId)) {
+    room.ready[newId] = room.ready[oldId];
+    delete room.ready[oldId];
+  }
+  if (Object.prototype.hasOwnProperty.call(room.scores, oldId)) {
+    room.scores[newId] = room.scores[oldId];
+    delete room.scores[oldId];
+  }
+  if (room.playerAccounts) {
+    for (const [pid, sid] of Object.entries(room.playerAccounts)) {
+      if (sid === oldId) room.playerAccounts[pid] = newId;
+    }
+  }
+  if (room.handCardTakenBy === oldId) room.handCardTakenBy = newId;
+  if (room.discardTakenMustOpenId === oldId) room.discardTakenMustOpenId = newId;
+  if (room.handNoPickupPlayers && Object.prototype.hasOwnProperty.call(room.handNoPickupPlayers, oldId)) {
+    room.handNoPickupPlayers[newId] = room.handNoPickupPlayers[oldId];
+    delete room.handNoPickupPlayers[oldId];
+  }
+  if (room.handFailedPlayers && Object.prototype.hasOwnProperty.call(room.handFailedPlayers, oldId)) {
+    room.handFailedPlayers[newId] = room.handFailedPlayers[oldId];
+    delete room.handFailedPlayers[oldId];
+  }
+  if (room.matchDecisionVotes && Object.prototype.hasOwnProperty.call(room.matchDecisionVotes, oldId)) {
+    room.matchDecisionVotes[newId] = room.matchDecisionVotes[oldId];
+    delete room.matchDecisionVotes[oldId];
+  }
+  for (const m of room.melds || []) {
+    if (m.ownerId === oldId) m.ownerId = newId;
+  }
+}
+
+function awardWinByForfeit(code, room, winnerSocketId, forfeitedPlayerId) {
+  if (!rooms[code] || !room.gameStarted || room.awaitingMatchDecision) return;
+  clearTimers(room);
+  clearRoomDisconnectGraces(code);
+
+  const threshold = normalizeThreshold(room.loseThreshold);
+  const updatedInfo = getPlayersInfo(room);
+  const winnerInfo = updatedInfo.find((p) => p.id === winnerSocketId) || updatedInfo[0];
+  if (!winnerInfo) return;
+
+  const rewardRc = isAiPlayer(room, winnerInfo.id) ? 0 : Math.abs(threshold);
+  if (!isAiPlayer(room, winnerInfo.id)) {
+    addBalance(winnerInfo.id, rewardRc);
+    recordMatchStats(winnerInfo.id, {
+      won: true,
+      finalScore: room.scores[winnerInfo.id] ?? 0
+    });
+    emitWallet(winnerInfo.id);
+  }
+
+  const rcRewards = { [winnerInfo.id]: rewardRc };
+  const standings = [
+    {
+      place: 1,
+      id: winnerInfo.id,
+      name: winnerInfo.name,
+      avatar: winnerInfo.avatar,
+      isAI: winnerInfo.isAI,
+      score: room.scores[winnerInfo.id] ?? 0,
+      rewardRc
+    }
+  ];
+
+  room.awaitingMatchDecision = true;
+  room.matchDecisionVotes = {};
+
+  io.to(code).emit("onlineMatchEnded", {
+    reason: "disconnect_forfeit",
+    forfeitedPlayerId,
+    roundNumber: room.roundNumber || 1,
+    modeType: "forfeit",
+    loseThreshold: threshold,
+    scores: room.scores,
+    roundHistory: room.roundHistory || [],
+    winnerId: winnerInfo.id,
+    winnerName: winnerInfo.name,
+    loserIds: forfeitedPlayerId ? [forfeitedPlayerId] : [],
+    rcRewards,
+    standings,
+    players: updatedInfo
+  });
+  publishState(code, room);
+}
+
+function tryReconnectPlayerToRoom(socket, playerId) {
+  const pid = sanitizePlayerId(playerId);
+  if (!pid) return false;
+
+  for (const [code, room] of Object.entries(rooms)) {
+    if (!room || room.isAiRoom || !room.gameStarted || room.awaitingMatchDecision) continue;
+    const savedSocketId = room.playerAccounts && room.playerAccounts[pid];
+    const graceKey = savedSocketId ? getGraceKey(code, savedSocketId) : null;
+    const graceEntry = graceKey ? disconnectGraceTimers[graceKey] : null;
+
+    if (graceEntry && savedSocketId) {
+      clearDisconnectGrace(code, savedSocketId);
+      remapPlayerIdInRoom(room, savedSocketId, socket.id);
+      room.playerAccounts[pid] = socket.id;
+      socket.data.roomCode = code;
+      socket.join(code);
+
+      sendHand(room, socket.id);
+      io.to(code).emit("onlineReconnectSuccess", {
+        playerId: socket.id,
+        reconnectedPlayerId: pid
+      });
+      startTurnTimer(code, room);
+      return true;
+    }
+  }
+  return false;
 }
 
 function refreshRoomForSocket(socket) {
@@ -750,7 +922,7 @@ function findAiMeld(hand) {
 }
 
 function executeAiStep(code, room, botId) {
-  if (!rooms[code] || !room.gameStarted || room.awaitingMatchDecision) return;
+  if (!rooms[code] || !room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) return;
   if (room.players[room.currentTurnIndex] !== botId) return;
 
   room.hands[botId] = room.hands[botId] || [];
@@ -811,7 +983,7 @@ function scheduleAiIfTurn(code, room) {
     room.aiTimeout = null;
   }
   const activeId = room.players[room.currentTurnIndex];
-  if (!activeId || !isAiPlayer(room, activeId) || !room.gameStarted || room.awaitingMatchDecision) {
+  if (!activeId || !isAiPlayer(room, activeId) || !room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) {
     return;
   }
   room.aiTimeout = setTimeout(() => {
@@ -821,14 +993,14 @@ function scheduleAiIfTurn(code, room) {
 
 function startTurnTimer(code, room) {
   clearTimers(room);
-  if (!room.gameStarted || room.awaitingMatchDecision) return;
+  if (!room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) return;
 
   room.timeLeft = TURN_SECONDS;
   publishState(code, room);
   scheduleAiIfTurn(code, room);
 
   room.turnTimer = setInterval(() => {
-    if (!rooms[code] || !room.gameStarted || room.awaitingMatchDecision) {
+    if (!rooms[code] || !room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) {
       clearTimers(room);
       return;
     }
@@ -924,6 +1096,7 @@ function isHandOutForPlayer(room, playerId, asHandNoPickup = false) {
 
 function settleRound(code, room, winnerId, modeType) {
   clearTimers(room);
+  clearRoomDisconnectGraces(code);
   const roundDeltas = {};
   const roundNotes = {};
   const pInfo = getPlayersInfo(room);
@@ -1071,6 +1244,7 @@ function makeRoomBase(hostId, loseThreshold, isAiRoom = false) {
     isPresetRoom: false,
     title: null,
     aiMeta: {},
+    playerAccounts: {},
     loseThreshold: normalizeThreshold(loseThreshold),
     ready: hostId ? { [hostId]: true } : {},
     scores: hostId ? { [hostId]: 0 } : {},
@@ -1108,6 +1282,8 @@ io.on("connection", (socket) => {
   socket.on("resumeSession", (payload = {}) => {
     const token = payload.sessionToken;
     const username = findUserByToken(token);
+    let activePlayerId = null;
+
     if (username && persistentStore.credentials[username]) {
       const cred = persistentStore.credentials[username];
       const pid = cred.playerId;
@@ -1118,22 +1294,25 @@ io.on("connection", (socket) => {
         nickname: acc.nickname,
         isAuthenticated: true
       };
-      emitWallet(socket.id);
-      refreshRoomForSocket(socket);
-      return;
+      activePlayerId = pid;
+    } else {
+      const pid = sanitizePlayerId(payload.playerId) || `guest-${socket.id.slice(0, 8)}`;
+      const nick = sanitizeNickname(payload.nickname, "Gost");
+      const acc = getOrCreateAccount(pid, nick);
+      socketProfiles[socket.id] = {
+        playerId: pid,
+        username: null,
+        nickname: acc.nickname,
+        isAuthenticated: false
+      };
+      activePlayerId = pid;
     }
 
-    const pid = sanitizePlayerId(payload.playerId) || `guest-${socket.id.slice(0, 8)}`;
-    const nick = sanitizeNickname(payload.nickname, "Gost");
-    const acc = getOrCreateAccount(pid, nick);
-    socketProfiles[socket.id] = {
-      playerId: pid,
-      username: null,
-      nickname: acc.nickname,
-      isAuthenticated: false
-    };
     emitWallet(socket.id);
-    refreshRoomForSocket(socket);
+    const reconnected = tryReconnectPlayerToRoom(socket, activePlayerId);
+    if (!reconnected) {
+      refreshRoomForSocket(socket);
+    }
   });
 
   socket.on("authRegister", (payload = {}) => {
@@ -1361,6 +1540,8 @@ io.on("connection", (socket) => {
 
     const loseThreshold = normalizeThreshold(opts && opts.loseThreshold);
     const room = makeRoomBase(socket.id, loseThreshold, false);
+    const prof = getProfile(socket.id);
+    room.playerAccounts[prof.playerId] = socket.id;
     room.title = `Vlastita soba ${loseThreshold}`;
     room.melds = [];
 
@@ -1388,6 +1569,8 @@ io.on("connection", (socket) => {
       room.ready[socket.id] = false;
     }
 
+    const prof = getProfile(socket.id);
+    room.playerAccounts[prof.playerId] = socket.id;
     room.players.push(socket.id);
     room.scores[socket.id] = 0;
     socket.data.roomCode = code;
@@ -1414,6 +1597,8 @@ io.on("connection", (socket) => {
       room.ready[socket.id] = false;
     }
 
+    const prof = getProfile(socket.id);
+    room.playerAccounts[prof.playerId] = socket.id;
     room.players.push(socket.id);
     room.scores[socket.id] = 0;
     socket.data.roomCode = code;
@@ -1459,6 +1644,14 @@ io.on("connection", (socket) => {
       ensurePresetRooms();
     }
 
+    room.playerAccounts = room.playerAccounts || {};
+    for (const pid of room.players) {
+      if (!isAiPlayer(room, pid)) {
+        const prof = getProfile(pid);
+        room.playerAccounts[prof.playerId] = pid;
+      }
+    }
+
     room.gameStarted = true;
     room.roundNumber = 1;
     room.roundHistory = [];
@@ -1489,6 +1682,7 @@ io.on("connection", (socket) => {
 
     if (choice === "exit_menu") {
       clearTimers(room);
+      clearRoomDisconnectGraces(code);
       if (room.isAiRoom) {
         delete rooms[code];
         socket.data.roomCode = null;
@@ -1548,6 +1742,7 @@ io.on("connection", (socket) => {
     const room = rooms[code];
     if (!room) return;
     clearTimers(room);
+    clearRoomDisconnectGraces(code);
     if (room.isAiRoom) {
       delete rooms[code];
       socket.leave(code);
@@ -1577,7 +1772,7 @@ io.on("connection", (socket) => {
     const code = socket.data.roomCode;
     const room = rooms[code];
 
-    if (!room || !room.gameStarted || room.awaitingMatchDecision) return;
+    if (!room || !room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) return;
     if (room.players[room.currentTurnIndex] !== socket.id) {
       return socket.emit("onlineGameError", "Nije tvoj potez.");
     }
@@ -1627,7 +1822,7 @@ io.on("connection", (socket) => {
     const code = socket.data.roomCode;
     const room = rooms[code];
 
-    if (!room || !room.gameStarted || room.awaitingMatchDecision) return;
+    if (!room || !room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) return;
     if (room.players[room.currentTurnIndex] !== socket.id) {
       return socket.emit("onlineGameError", "Nije tvoj potez.");
     }
@@ -1667,7 +1862,7 @@ io.on("connection", (socket) => {
     const code = socket.data.roomCode;
     const room = rooms[code];
 
-    if (!room || !room.gameStarted || room.awaitingMatchDecision) return;
+    if (!room || !room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) return;
     if (room.players[room.currentTurnIndex] !== socket.id) {
       return socket.emit("onlineGameError", "Nije tvoj potez.");
     }
@@ -1791,7 +1986,7 @@ io.on("connection", (socket) => {
     const code = socket.data.roomCode;
     const room = rooms[code];
 
-    if (!room || !room.gameStarted || room.awaitingMatchDecision) return;
+    if (!room || !room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) return;
     if (room.players[room.currentTurnIndex] !== socket.id) {
       return socket.emit("onlineGameError", "Nije tvoj potez.");
     }
@@ -1866,7 +2061,7 @@ io.on("connection", (socket) => {
     const code = socket.data.roomCode;
     const room = rooms[code];
 
-    if (!room || !room.gameStarted || room.awaitingMatchDecision) return;
+    if (!room || !room.gameStarted || room.awaitingMatchDecision || hasActiveDisconnectGrace(code)) return;
     if (room.players[room.currentTurnIndex] !== socket.id) {
       return socket.emit("onlineGameError", "Nije tvoj potez.");
     }
@@ -1947,14 +2142,77 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", () => {
     const code = socket.data.roomCode;
+    const prof = socketProfiles[socket.id];
+    const disconnectedPlayerId = prof ? prof.playerId : null;
     delete socketProfiles[socket.id];
+
     const room = rooms[code];
     if (!room) return;
 
     if (room.isAiRoom) {
       clearTimers(room);
+      clearRoomDisconnectGraces(code);
       delete rooms[code];
       return;
+    }
+
+    // Ako je partija u tijeku, daj igraču 45s za povratak umjesto trenutnog prekida
+    if (room.gameStarted && !room.awaitingMatchDecision && room.players.includes(socket.id)) {
+      if (room.turnTimer) {
+        clearInterval(room.turnTimer);
+        room.turnTimer = null;
+      }
+      if (room.aiTimeout) {
+        clearTimeout(room.aiTimeout);
+        room.aiTimeout = null;
+      }
+
+      const remainingHumans = room.players.filter(
+        (pid) => pid !== socket.id && !isAiPlayer(room, pid)
+      );
+
+      if (remainingHumans.length === 1) {
+        const winnerSocketId = remainingHumans[0];
+        const endsAt = Date.now() + DISCONNECT_GRACE_SECONDS * 1000;
+        clearDisconnectGrace(code, socket.id);
+
+        const emitTick = () => {
+          const secondsLeft = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+          io.to(code).emit("onlineDisconnectGrace", {
+            disconnectedSocketId: socket.id,
+            disconnectedPlayerId,
+            winnerId: winnerSocketId,
+            secondsLeft
+          });
+        };
+
+        emitTick();
+        const interval = setInterval(emitTick, 1000);
+        const timeout = setTimeout(() => {
+          clearDisconnectGrace(code, socket.id);
+          if (!rooms[code] || !room.gameStarted || room.awaitingMatchDecision) return;
+
+          const idx = room.players.indexOf(socket.id);
+          if (idx >= 0) {
+            room.players.splice(idx, 1);
+            delete room.hands[socket.id];
+            delete room.opened[socket.id];
+            delete room.ready[socket.id];
+            delete room.scores[socket.id];
+          }
+
+          awardWinByForfeit(code, room, winnerSocketId, disconnectedPlayerId || socket.id);
+        }, DISCONNECT_GRACE_SECONDS * 1000);
+
+        disconnectGraceTimers[getGraceKey(code, socket.id)] = {
+          timeout,
+          interval,
+          endsAt,
+          roomCode: code,
+          playerId: socket.id
+        };
+        return;
+      }
     }
 
     const oldIndex = room.players.indexOf(socket.id);
@@ -1967,6 +2225,7 @@ io.on("connection", (socket) => {
     if (room.isPresetRoom) {
       if (!room.players.length) {
         clearTimers(room);
+        clearRoomDisconnectGraces(code);
         room.host = null;
         room.gameStarted = false;
         room.awaitingMatchDecision = false;
@@ -1994,6 +2253,7 @@ io.on("connection", (socket) => {
 
     if (!room.players.some((id) => !isAiPlayer(room, id))) {
       clearTimers(room);
+      clearRoomDisconnectGraces(code);
       delete rooms[code];
       return;
     }
